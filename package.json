@@ -1,0 +1,42 @@
+{
+  "name": "instinct-desk",
+  "productName": "Instinct Desk",
+  "version": "1.3.4",
+  "description": "Habla con Instinct, tu agente personal en WhatsApp, por voz y sin tocar nada: te escucha, le envía lo que dices y te lee sus respuestas.",
+  "main": "src/main/main.js",
+  "author": "Sico de Andrés",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable nsis",
+    "dist:portable": "electron-builder --win portable"
+  },
+  "devDependencies": {
+    "electron": "^44.8.0",
+    "electron-builder": "^26.15.3"
+  },
+  "build": {
+    "appId": "io.affinitypro.instinctdesk",
+    "productName": "Instinct Desk",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "build/icon.png",
+      "package.json"
+    ],
+    "win": {
+      "icon": "build/icon.png"
+    },
+    "portable": {
+      "artifactName": "Instinct Desk ${version} portable.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "Instinct Desk ${version} setup.exe"
+    }
+  }
+}

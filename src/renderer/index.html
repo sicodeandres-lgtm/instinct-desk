@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; media-src 'self' file:; img-src 'self' data:">
+  <title>Instinct</title>
+  <link rel="stylesheet" href="panel.css">
+</head>
+<body data-state="offline">
+  <!-- Los textos se ponen desde i18n.js (data-i18n*): aquí quedan en español como respaldo -->
+  <!-- Barra superior: casi invisible. Solo el estado de la conexión y los ajustes. -->
+  <header class="top">
+    <div class="status" id="status"><span class="dot" id="statusDot"></span><span id="statusText" data-i18n="status.connecting">Conectando…</span></div>
+    <div class="top-actions">
+      <button class="icon-btn" id="btnSettings" data-i18n-title="settings.open" title="Ajustes">⚙</button>
+    </div>
+  </header>
+
+  <!-- Primer uso: vincular WhatsApp y decir cuál es el número de Instinct -->
+  <section class="setup hidden" id="setup">
+    <div class="setup-card hidden" id="setupLoading">
+      <div class="spinner"></div>
+      <h2 data-i18n="setup.loading.title">Despertando a Instinct…</h2>
+      <p class="muted" data-i18n="setup.loading.text">Conectando con WhatsApp. Puede tardar unos segundos.</p>
+      <button class="btn ghost small hidden" id="btnShowWaLoading" data-i18n="wa.show">Mostrar WhatsApp</button>
+    </div>
+
+    <div class="setup-card hidden" id="setupQr">
+      <h2 data-i18n="setup.qr.title">Vincula Instinct con tu WhatsApp</h2>
+      <div class="qr-box"><img id="qrImg" data-i18n-alt="setup.qr.alt" alt="Código QR de WhatsApp"><div class="spinner" id="qrWait"></div></div>
+      <ol class="steps">
+        <li data-i18n-html="setup.qr.step1">Abre <b>WhatsApp</b> en tu móvil.</li>
+        <li data-i18n-html="setup.qr.step2">Toca <b>⋮ Más opciones</b> o <b>Ajustes</b> › <b>Dispositivos vinculados</b>.</li>
+        <li data-i18n-html="setup.qr.step3">Toca <b>Vincular un dispositivo</b> y apunta la cámara a este código.</li>
+      </ol>
+      <button class="btn ghost small" id="btnShowWaQr" data-i18n="setup.qr.help">¿No aparece el código? Mostrar WhatsApp</button>
+    </div>
+
+    <form class="setup-card hidden" id="setupPhone">
+      <h2 data-i18n="setup.phone.title">¿Cuál es el número de Instinct?</h2>
+      <p class="muted" data-i18n="setup.phone.text">Con prefijo internacional. A partir de ahí hablarás con él por voz, sin tocar nada.</p>
+      <input id="setupPhoneInput" placeholder="+34 600 111 222" inputmode="tel" autocomplete="off" required>
+      <label class="check setup-voice"><input type="checkbox" id="setupVoice" checked> <span data-i18n="setup.phone.voice">Pedir a Instinct que me conteste siempre por voz, salvo los mensajes con enlaces</span></label>
+      <small class="muted" data-i18n="setup.phone.voiceHelp">Necesario para hablar con él sin tocar nada. Se lo pediré en el idioma de la app.</small>
+      <button class="btn" type="submit" data-i18n="setup.phone.start">Empezar</button>
+    </form>
+  </section>
+
+  <main class="agent" id="agent">
+    <!-- Presencia de Instinct: el orbe cambia con el estado (escucha, te oye, habla, piensa) -->
+    <section class="stage">
+      <div class="orb" id="orb" aria-hidden="true">
+        <span class="aura"></span>
+        <span class="ring r1"></span>
+        <span class="ring r2"></span>
+        <span class="ring r3"></span>
+        <span class="core"></span>
+        <span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+        <span class="clock" aria-hidden="true"><i class="hand h"></i><i class="hand m"></i><b class="pin"></b></span>
+      </div>
+      <h1 class="state-title" id="stateTitle">Instinct</h1>
+      <p class="state-hint" id="stateHint" data-i18n="status.connecting">Conectando…</p>
+      <div class="state-actions">
+        <button class="talk hidden" id="btnTalk" title="Ctrl+Alt+V" data-i18n="talk.start">Hablar con Instinct</button>
+        <span class="pill soft hidden" id="nowQueue"></span>
+      </div>
+    </section>
+
+    <div class="banner warn hidden" id="selectorBanner" data-i18n-html="banner.selectors">
+      No se detectan mensajes. WhatsApp puede haber cambiado su web: revisa <code>wa-selectors.js</code> o pulsa ⚙ › Mostrar WhatsApp.
+    </div>
+    <div class="banner hidden" id="openingBanner">
+      <span id="openingText" data-i18n="status.opening">Abriendo el chat de Instinct…</span>
+      <button class="btn small ghost hidden" id="btnShowWaOpening" data-i18n="wa.show">Mostrar WhatsApp</button>
+    </div>
+
+    <!-- La conversación -->
+    <section class="transcript" id="transcript">
+      <div class="lines" id="lines"></div>
+      <p class="empty hidden" id="chatEmpty" data-i18n="chat.empty">Aquí irá apareciendo lo que os digáis.</p>
+    </section>
+
+    <!-- Por si prefieres escribir -->
+    <form class="whisper" id="composer">
+      <textarea id="composerText" rows="1" data-i18n-placeholder="composer.placeholder" placeholder="O escríbeselo aquí…"></textarea>
+      <button type="submit" class="icon-btn send" id="btnSend" data-i18n-title="composer.send" title="Enviar (Intro)">↑</button>
+    </form>
+    <p class="credit">By Sico de Andrés</p>
+  </main>
+
+  <div class="toast hidden" id="toast"></div>
+
+  <dialog id="settings">
+    <form method="dialog" class="settings" id="settingsForm">
+      <h2 data-i18n="cfg.title">Ajustes</h2>
+
+      <label><span>Idioma · Language</span>
+        <select id="cfgLanguage">
+          <option value="" data-i18n="cfg.language.auto">Automático (el del sistema)</option>
+          <option value="es" lang="es">Español</option>
+          <option value="en" lang="en">English</option>
+        </select>
+      </label>
+
+      <label><span data-i18n="cfg.phone">Número de Instinct</span>
+        <input id="cfgPhone" placeholder="+34 600 111 222" inputmode="tel">
+        <small data-i18n="cfg.phone.help">Con prefijo internacional. Solo se escucha ese chat.</small>
+      </label>
+
+      <label><span data-i18n="cfg.chatName">Nombre del chat en WhatsApp</span>
+        <input id="cfgChatName" data-i18n-placeholder="cfg.chatName.placeholder" placeholder="Se detecta automáticamente">
+        <small data-i18n="cfg.chatName.help">Se usa para reconocer el chat. Normalmente no hay que tocarlo.</small>
+      </label>
+
+      <fieldset>
+        <legend data-i18n="cfg.convo">Conversación</legend>
+        <label class="check"><input type="checkbox" id="cfgHandsFree"> <span data-i18n="cfg.handsFree">Contestar a Instinct sin clic</span></label>
+        <small data-i18n="cfg.handsFree.help">Cuando Instinct termina de hablarte, el micro se abre solo para que le contestes, y seguís por turnos hasta que pulses «Terminar la conversación». Si lo desactivas, solo te escucha cuando pulses «Hablar con Instinct» o Ctrl+Alt+V.</small>
+        <label class="check"><input type="checkbox" id="cfgVoiceReplies"> <span data-i18n="cfg.voiceReplies">Pedir a Instinct que me conteste siempre por voz, salvo los mensajes con enlaces</span></label>
+        <small data-i18n="cfg.voiceReplies.help">Se lo pido a Instinct en el idioma de la app. Sin esto te contestaría por escrito y la conversación por voz no funciona bien.</small>
+        <label class="check"><input type="checkbox" id="cfgMuted"> <span data-i18n="cfg.muted">Silenciar: no reproducir nada automáticamente</span></label>
+        <label class="check"><input type="checkbox" id="cfgAutoAudio"> <span data-i18n="cfg.autoAudio">Reproducir sus notas de voz al llegar</span></label>
+        <label class="check"><input type="checkbox" id="cfgAutoText"> <span data-i18n="cfg.autoText">Leer sus textos en voz alta al llegar</span></label>
+        <small data-i18n="cfg.muted.help">Lo mismo que Ctrl+Alt+M. Los mensajes siguen llegando.</small>
+      </fieldset>
+
+      <fieldset>
+        <legend data-i18n="cfg.orb">Color del orbe</legend>
+        <!-- El color de cada muestra lo pone panel.js (la CSP no deja usar style="…") -->
+        <div class="swatches" id="swatches">
+          <button type="button" class="swatch" data-c="" data-color="#8b7cff" data-i18n-title="cfg.orb.violet" title="Violeta (por defecto)"></button>
+          <button type="button" class="swatch" data-c="#4f8cff" data-color="#4f8cff" data-i18n-title="cfg.orb.blue" title="Azul"></button>
+          <button type="button" class="swatch" data-c="#22c1dc" data-color="#22c1dc" data-i18n-title="cfg.orb.teal" title="Turquesa"></button>
+          <button type="button" class="swatch" data-c="#34c98a" data-color="#34c98a" data-i18n-title="cfg.orb.green" title="Verde"></button>
+          <button type="button" class="swatch" data-c="#f2a93b" data-color="#f2a93b" data-i18n-title="cfg.orb.amber" title="Ámbar"></button>
+          <button type="button" class="swatch" data-c="#ff6b6b" data-color="#ff6b6b" data-i18n-title="cfg.orb.coral" title="Coral"></button>
+          <button type="button" class="swatch" data-c="#ec6fbf" data-color="#ec6fbf" data-i18n-title="cfg.orb.pink" title="Rosa"></button>
+          <button type="button" class="swatch" data-c="#b9c3d6" data-color="#b9c3d6" data-i18n-title="cfg.orb.silver" title="Plata"></button>
+          <label class="swatch custom" data-i18n-title="cfg.orb.custom" title="Otro color"><input type="color" id="cfgOrbColor" value="#8b7cff"></label>
+        </div>
+        <small data-i18n="cfg.orb.help">El orbe siempre es de este color. Cuando te escucha le sale un aro verde para que sepas que el micrófono está abierto.</small>
+      </fieldset>
+
+      <fieldset>
+        <legend data-i18n="cfg.sched">Horario de sonido</legend>
+        <label class="check"><input type="checkbox" id="cfgSchedEnabled"> <span data-i18n="cfg.sched.enabled">Sonar solo en estos días y horas</span></label>
+        <div class="sched-days" id="schedDays">
+          <label class="day"><input type="checkbox" data-day="1"> <span>L</span></label>
+          <label class="day"><input type="checkbox" data-day="2"> <span>M</span></label>
+          <label class="day"><input type="checkbox" data-day="3"> <span>X</span></label>
+          <label class="day"><input type="checkbox" data-day="4"> <span>J</span></label>
+          <label class="day"><input type="checkbox" data-day="5"> <span>V</span></label>
+          <label class="day"><input type="checkbox" data-day="6"> <span>S</span></label>
+          <label class="day"><input type="checkbox" data-day="0"> <span>D</span></label>
+        </div>
+        <div class="sched-times">
+          <label><span data-i18n="cfg.sched.from">Desde</span> <input type="time" id="cfgSchedFrom" step="300"></label>
+          <label><span data-i18n="cfg.sched.to">Hasta</span> <input type="time" id="cfgSchedTo" step="300"></label>
+        </div>
+        <small data-i18n="cfg.sched.help">Fuera de este horario la app queda en silencio automáticamente. Si «Hasta» es anterior a «Desde», el tramo cruza la medianoche.</small>
+      </fieldset>
+
+      <label><span data-i18n="cfg.voice">Voz para los textos</span>
+        <select id="cfgVoice"></select>
+      </label>
+      <label><span><span data-i18n="cfg.rate">Velocidad</span> <span id="rateVal"></span></span>
+        <input type="range" id="cfgRate" min="0.7" max="1.6" step="0.05">
+      </label>
+      <button type="button" class="btn small ghost" id="btnTestVoice" data-i18n="cfg.testVoice">Probar voz</button>
+
+      <label><span data-i18n="cfg.output">Salida de audio</span>
+        <select id="cfgOutput"></select>
+        <small data-i18n="cfg.output.help">Por dónde suenan las notas de voz. Por defecto, los altavoces del portátil aunque haya una pantalla conectada.</small>
+      </label>
+
+      <fieldset>
+        <legend data-i18n="cfg.always">Siempre atento</legend>
+        <label class="check"><input type="checkbox" id="cfgTray"> <span data-i18n="cfg.tray">Al cerrar, seguir pendiente de Instinct en la bandeja</span></label>
+        <label class="check"><input type="checkbox" id="cfgNotify"> <span data-i18n="cfg.notify">Notificación de Windows si la ventana no está a la vista</span></label>
+        <label class="check"><input type="checkbox" id="cfgStartup"> <span data-i18n="cfg.startup">Arrancar con Windows (en segundo plano, minimizada en la barra de tareas)</span></label>
+      </fieldset>
+
+      <fieldset>
+        <legend data-i18n="cfg.tools">Herramientas</legend>
+        <div class="row-btns">
+          <button type="button" class="btn small ghost" id="btnToggleWa" data-i18n="wa.show">Mostrar WhatsApp</button>
+          <button type="button" class="btn small ghost" id="btnRescan" data-i18n="cfg.rescan">Cargar mensajes del chat</button>
+          <button type="button" class="btn small ghost" id="btnReload" data-i18n="cfg.reload">Reconectar</button>
+          <button type="button" class="btn small ghost" id="btnData" data-i18n="cfg.data">Carpeta de datos</button>
+        </div>
+        <small data-i18n="cfg.tools.help">WhatsApp funciona oculto por detrás. Muéstralo solo si algo no va bien.</small>
+      </fieldset>
+
+      <fieldset class="keys">
+        <legend data-i18n="cfg.keys">Atajos (funcionan desde cualquier ventana)</legend>
+        <p><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>V</kbd> <span data-i18n="cfg.keys.v">empezar o terminar la conversación</span></p>
+        <p><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>R</kbd> <span data-i18n="cfg.keys.r">repetir su última respuesta</span></p>
+        <p><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>N</kbd> <span data-i18n="cfg.keys.n">saltar lo que está sonando</span></p>
+        <p><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>M</kbd> <span data-i18n="cfg.keys.m">silenciar / activar</span></p>
+        <p><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd> <span data-i18n="cfg.keys.t">pedirle que apunte lo último como tarea</span></p>
+        <p><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>I</kbd> <span data-i18n="cfg.keys.i">mostrar esta ventana</span></p>
+      </fieldset>
+
+      <p class="about">Instinct Desk <span id="appVersion"></span> · By Sico de Andrés</p>
+
+      <div class="dialog-actions">
+        <button class="btn ghost" value="cancel" formnovalidate data-i18n="cfg.cancel">Cancelar</button>
+        <button class="btn" value="ok" id="btnSaveSettings" data-i18n="cfg.save">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="../shared/i18n.js"></script>
+  <script src="panel.js"></script>
+</body>
+</html>
