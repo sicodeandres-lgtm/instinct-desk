@@ -1,6 +1,8 @@
 # Instinct Desk
 
-*by Sico de Andrés*
+🇪🇸 Español · 🇬🇧 [English](README.en.md)
+
+*by Sico de Andrés* · [☕ Invítame a un café](https://www.paypal.com/donate/?hosted_button_id=7S9XC9RWS7X56)
 
 Instinct Desk es la cara de escritorio de **Instinct**, tu agente personal en WhatsApp. No es un panel con botones: es una presencia con la que hablas.
 
@@ -14,7 +16,7 @@ Instinct Desk es la cara de escritorio de **Instinct**, tu agente personal en Wh
 
 ## Primer uso
 
-1. Abre `Instinct Desk 1.3.2 portable.exe`, o instálala con el `setup.exe`.
+1. Abre `Instinct Desk <versión> portable.exe`, o instálala con el `setup.exe`.
 2. La app muestra un **código QR**. Escanéalo con el móvil en *WhatsApp › Dispositivos vinculados › Vincular un dispositivo*. La sesión queda guardada y no hay que repetirlo.
 3. Escribe el **número de Instinct** con prefijo, por ejemplo `+34600111222`, y pulsa **Empezar**. La app abre ese chat por detrás y aprende su nombre sola.
 4. Pulsa **Hablar con Instinct**. Windows pedirá permiso para usar el **micrófono** la primera vez. Al orbe le sale un aro verde: ya te escucha.
@@ -39,6 +41,7 @@ Instinct Desk es la cara de escritorio de **Instinct**, tu agente personal en Wh
 - Si llega una respuesta mientras te escucha y aún no has dicho nada, deja de grabar para que suene. Si estabas hablando, espera a que termines.
 - Puedes **escribirle** en la línea de abajo (Intro envía, Mayús+Intro hace salto de línea). También puedes seguir hablándole desde el móvil: lo que escribas allí aparece en la conversación.
 - Ctrl+Alt+R **repite** la última respuesta de Instinct.
+- **Horario de silencio** (Ajustes): al empezar, la app le pide a Instinct que te conteste **por escrito**, para que puedas leerlo todo en los subtítulos. Al terminar, le pide que vuelva a hablarte. Los mensajes llegan solos al chat; no hay que hacer nada.
 - Las notas de voz salen por los **altavoces del portátil** aunque haya una pantalla o televisor conectado por HDMI. En Ajustes › *Salida de audio* puedes elegir otro dispositivo.
 - Lo que la app te lee queda **marcado como leído** en WhatsApp (doble check azul), igual que si hubieras abierto el chat tú. Como la interfaz tapa a WhatsApp y la ventana suele ir minimizada, la app le hace creer que está a la vista y con el foco.
 - Si la ventana no está a la vista, cada mensaje de Instinct también muestra una notificación de Windows y hace parpadear la barra de tareas. Se puede desactivar en Ajustes.
@@ -118,3 +121,13 @@ src/shared/     selectores de WhatsApp Web, horario de sonido y textos en españ
 El estado visual vive en `<body data-state="…">` (`offline`, `connecting`, `idle`, `rest`, `listening`, `hearing`, `sending`, `thinking`, `speaking`, `muted`); el CSS pinta el orbe según ese atributo y el JS solo lo cambia. El color elegido se aplica como `--orb` en `:root` (los botones usan `--accent`, que no cambia); los demás tonos se derivan con `color-mix()`.
 
 Los textos de la interfaz, la bandeja, las notificaciones y lo que se le escribe a Instinct están en [src/shared/i18n.js](src/shared/i18n.js), con las mismas claves en `es` y `en`. En el HTML se marcan con `data-i18n` (texto), `data-i18n-html`, `data-i18n-title`, `data-i18n-placeholder` y `data-i18n-alt`.
+
+El README está en los dos idiomas (este en español, [README.en.md](README.en.md) en inglés): si cambias uno, cambia también el otro.
+
+## Apoya el proyecto
+
+Instinct Desk es gratis. Si te resulta útil, puedes invitarme a un café: [☕ donar con PayPal](https://www.paypal.com/donate/?hosted_button_id=7S9XC9RWS7X56). También está en la app, en Ajustes, junto a la versión.
+
+## Licencia
+
+[MIT](LICENSE) © 2026 Sico de Andrés. Puedes usar, copiar y modificar el código, manteniendo el aviso de autoría.

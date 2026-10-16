@@ -777,6 +777,7 @@ $('btnToggleWa').addEventListener('click', () => { instinct.toggleWhatsApp(); $(
 $('btnRescan').addEventListener('click', () => { instinct.rescan(); $('settings').close(); });
 $('btnReload').addEventListener('click', () => { instinct.reloadWa(); $('settings').close(); });
 $('btnData').addEventListener('click', () => instinct.openDataFolder());
+$('btnDonate').addEventListener('click', () => instinct.donate());
 
 // ───────────── eventos de la interfaz ─────────────
 $('btnSettings').addEventListener('click', openSettings);

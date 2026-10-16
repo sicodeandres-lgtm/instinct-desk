@@ -14,6 +14,8 @@ const SELECTORS = require('../shared/wa-selectors');
 const I18N = require('../shared/i18n');
 
 const WA_URL = 'https://web.whatsapp.com/';
+// Donaciones al autor (el mismo enlace que .github/FUNDING.yml)
+const DONATE_URL = 'https://www.paypal.com/donate/?hosted_button_id=7S9XC9RWS7X56';
 const ICON = path.join(__dirname, '..', '..', 'build', 'icon.png');
 // Idioma: el elegido en Ajustes ('' = automático) o el del sistema. Español si empieza por
 // «es», inglés en otro caso. Los textos están en src/shared/i18n.js.
@@ -254,6 +256,7 @@ function checkSchedule() {
   if (m) playback.clear();
   showToast(m ? tr('toast.schedOff') : tr('toast.schedOn'));
   pushState();
+  maybeSendInstructions(); // en silencio, que Instinct escriba; con sonido, que vuelva a hablar
 }
 
 // ───────────── WhatsApp ─────────────
@@ -346,22 +349,37 @@ ipcMain.on('wa:status', (_e, status) => {
 // «contestar por voz» (Ajustes), se le manda únicamente ese cambio.
 // Sin la petición de voz no funciona: Instinct contestaría por escrito. Por eso va activada
 // por defecto y el usuario la acepta (o la quita) en el primer uso y en Ajustes.
+// En horario de silencio no tiene sentido que mande audios: se le pide que escriba hasta
+// que se le avise, y al volver el horario de sonido, que vuelva a contestar por voz.
 let instructionsTimer = null;
 let sendingInstructions = false;
+const silencedBySchedule = () => Boolean(store.config.voiceReplies) && store.mutedBySchedule();
+const wantVoice = () => Boolean(store.config.voiceReplies) && !store.mutedBySchedule();
 function instructionsPending() {
   const ph = digits(store.config.phone);
   if (!ph) return null;
   const sent = store.config.instructionsSent || {};
   if (sent.phone !== ph || (sent.version || 0) < INSTRUCTIONS_VERSION || sent.lang !== lang()) return 'all';
-  if (Boolean(sent.voice) !== Boolean(store.config.voiceReplies)) return 'voice';
+  if (Boolean(sent.voice) !== wantVoice()) return 'voice';
   return null;
 }
+function voiceText() {
+  if (wantVoice()) return tr('instinct.voice');
+  return tr(silencedBySchedule() ? 'instinct.silenceOn' : 'instinct.voiceOff');
+}
 function instructionsText(what) {
-  const voice = Boolean(store.config.voiceReplies);
-  if (what === 'voice') return tr(voice ? 'instinct.voice' : 'instinct.voiceOff');
-  return voice ? `${tr('instinct.voice')}
+  if (what === 'voice') {
+    const wasSilent = Boolean(store.config.instructionsSent?.silent);
+    return wantVoice() && wasSilent ? `${tr('instinct.silenceOff')} ${tr('instinct.voice')}` : voiceText();
+  }
+  return store.config.voiceReplies ? `${voiceText()}
 
 ${tr('instinct.instructions')}` : tr('instinct.instructions');
+}
+function instructionsToast(what, { voice, silent, wasSilent }) {
+  if (silent) return tr('toast.silenceOn');
+  if (voice) return tr(what === 'voice' && wasSilent ? 'toast.silenceOff' : 'toast.voiceOn');
+  return tr(what === 'voice' ? 'toast.voiceOff' : 'toast.instructions');
 }
 function maybeSendInstructions() {
   if (!instructionsPending() || notReady() || sendingInstructions) return;
@@ -372,13 +390,15 @@ function maybeSendInstructions() {
     if (!what || notReady() || sendingInstructions) return;
     sendingInstructions = true;
     try {
-      const voice = Boolean(store.config.voiceReplies);
+      const voice = wantVoice();
+      const silent = silencedBySchedule();
+      const wasSilent = Boolean(store.config.instructionsSent?.silent);
       const r = await sendText(instructionsText(what));
       if (!r?.ok) return;
       store.updateConfig({ instructionsSent: {
-        phone: digits(store.config.phone), version: INSTRUCTIONS_VERSION, lang: lang(), voice, at: new Date().toISOString(),
+        phone: digits(store.config.phone), version: INSTRUCTIONS_VERSION, lang: lang(), voice, silent, at: new Date().toISOString(),
       } });
-      showToast(voice ? tr('toast.voiceOn') : tr(what === 'voice' ? 'toast.voiceOff' : 'toast.instructions'));
+      showToast(instructionsToast(what, { voice, silent, wasSilent }));
       pushState();
     } finally {
       sendingInstructions = false;
@@ -488,7 +508,7 @@ ipcMain.handle('config:set', (_e, patch) => {
   if ('muted' in next || 'language' in next) buildTrayMenu();
   if ('language' in next) updateTitle();
   if ('panelWidth' in next) layout();
-  if ('voiceReplies' in next || 'language' in next) maybeSendInstructions();
+  if ('voiceReplies' in next || 'language' in next || 'schedule' in next) maybeSendInstructions();
   pushState();
   return store.config;
 });
@@ -523,6 +543,7 @@ ipcMain.handle('wa:voice', async (_e, arg) => {
   return askWa('voice', action);
 });
 ipcMain.handle('app:open-data-folder', () => shell.openPath(app.getPath('userData')));
+ipcMain.handle('app:donate', () => shell.openExternal(DONATE_URL));
 
 // ───────────── ventana ─────────────
 // La interfaz ocupa toda la ventana y tapa a WhatsApp, que sigue funcionando debajo

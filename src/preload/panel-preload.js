@@ -21,6 +21,7 @@ contextBridge.exposeInMainWorld('instinct', {
   rescan: inv('wa:rescan'),
   reloadWa: inv('wa:reload'),
   openDataFolder: inv('app:open-data-folder'),
+  donate: inv('app:donate'),
   toggleWhatsApp: inv('wa:toggle-visible'),
 
   // Hablar con Instinct desde la interfaz

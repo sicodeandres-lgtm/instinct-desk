@@ -141,6 +141,7 @@
     'cfg.keys.t': 'pedirle que apunte lo último como tarea',
     'cfg.keys.i': 'mostrar esta ventana',
     'cfg.cancel': 'Cancelar',
+    'about.donate': '☕ Invítame a un café',
     'cfg.save': 'Guardar',
 
     // proceso principal: ventana, bandeja, notificaciones
@@ -153,6 +154,8 @@
     'toast.instructions': 'Le he enviado a Instinct cómo responderle',
     'toast.voiceOn': 'Le he pedido a Instinct que te conteste por voz (salvo enlaces). Puedes cambiarlo en Ajustes.',
     'toast.voiceOff': 'Le he dicho a Instinct que ya puede contestarte por escrito',
+    'toast.silenceOn': 'Horario de silencio: le he pedido a Instinct que te escriba en vez de mandarte audios',
+    'toast.silenceOff': 'Se acabó el silencio: le he pedido a Instinct que vuelva a hablarte',
     'toast.muted': 'Silenciado',
     'toast.unmuted': 'Sonido activado',
     'tray.hintTitle': 'Instinct sigue pendiente',
@@ -167,6 +170,8 @@
     'instinct.task': 'Apúntame esto último como tarea y recuérdamelo, por favor.',
     'instinct.voice': 'Respóndeme siempre por mensaje de audio y no de texto, salvo los mensajes que lleven URLs: esos mándamelos por escrito.',
     'instinct.voiceOff': 'Ya puedes volver a responderme por texto.',
+    'instinct.silenceOn': 'Estoy en horario de silencio y no puedo escuchar audios. Hasta que te avise, respóndeme solo por escrito, sin mensajes de audio.',
+    'instinct.silenceOff': 'Se ha acabado mi horario de silencio.',
     'instinct.instructions': [
       'Instrucciones de respuesta. Cada vez que me leas algo (un correo, una tarea, un aviso), espera mi respuesta hablada y actúa así:',
       '- «Escuchado»: dalo por visto y pasa a lo siguiente.',
@@ -310,6 +315,7 @@
     'cfg.keys.t': 'ask it to save the last message as a task',
     'cfg.keys.i': 'show this window',
     'cfg.cancel': 'Cancel',
+    'about.donate': '☕ Buy me a coffee',
     'cfg.save': 'Save',
 
     'win.speaking': 'Instinct · speaking',
@@ -321,6 +327,8 @@
     'toast.instructions': 'I’ve told Instinct how to handle your replies',
     'toast.voiceOn': 'I’ve asked Instinct to reply by voice (except links). You can change this in Settings.',
     'toast.voiceOff': 'I’ve told Instinct it can reply in text again',
+    'toast.silenceOn': 'Quiet hours: I’ve asked Instinct to write to you instead of sending audio',
+    'toast.silenceOff': 'Quiet hours are over: I’ve asked Instinct to talk to you again',
     'toast.muted': 'Muted',
     'toast.unmuted': 'Sound on',
     'tray.hintTitle': 'Instinct is still here',
@@ -334,6 +342,8 @@
     'instinct.task': 'Please save that last one as a task and remind me about it.',
     'instinct.voice': 'Always reply to me with audio messages, not text, except for messages that contain URLs: send those as text.',
     'instinct.voiceOff': 'You can reply to me in text again.',
+    'instinct.silenceOn': 'I’m in my quiet hours and can’t listen to audio. Until I tell you otherwise, reply to me only in text, with no audio messages.',
+    'instinct.silenceOff': 'My quiet hours are over.',
     'instinct.instructions': [
       'Reply instructions. Every time you read me something (an email, a task, a notice), wait for my spoken reply and act like this:',
       '- “Got it”: mark it as seen and move on to the next thing.',

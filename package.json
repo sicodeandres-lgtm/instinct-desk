@@ -5,7 +5,7 @@
   "description": "Habla con Instinct, tu agente personal en WhatsApp, por voz y sin tocar nada: te escucha, le envía lo que dices y te lee sus respuestas.",
   "main": "src/main/main.js",
   "author": "Sico de Andrés",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "private": true,
   "scripts": {
     "start": "electron .",
