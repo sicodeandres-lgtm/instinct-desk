@@ -16,6 +16,7 @@ const I18N = require('../shared/i18n');
 const WA_URL = 'https://web.whatsapp.com/';
 // Donaciones al autor (el mismo enlace que .github/FUNDING.yml)
 const DONATE_URL = 'https://www.paypal.com/donate/?hosted_button_id=7S9XC9RWS7X56';
+const AFFINITY_URL = 'https://affinitypro.io';
 const ICON = path.join(__dirname, '..', '..', 'build', 'icon.png');
 // Idioma: el elegido en Ajustes ('' = automático) o el del sistema. Español si empieza por
 // «es», inglés en otro caso. Los textos están en src/shared/i18n.js.
@@ -544,6 +545,7 @@ ipcMain.handle('wa:voice', async (_e, arg) => {
 });
 ipcMain.handle('app:open-data-folder', () => shell.openPath(app.getPath('userData')));
 ipcMain.handle('app:donate', () => shell.openExternal(DONATE_URL));
+ipcMain.handle('app:affinity', () => shell.openExternal(AFFINITY_URL));
 
 // ───────────── ventana ─────────────
 // La interfaz ocupa toda la ventana y tapa a WhatsApp, que sigue funcionando debajo

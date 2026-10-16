@@ -1,0 +1,23 @@
+# Instinct Desk
+
+> Free, open-source Windows desktop app (MIT) for talking hands-free, by voice, with Instinct, a personal agent on WhatsApp. It listens through the microphone, sends what you say to Instinct as a WhatsApp voice note, and reads Instinct's replies out loud with subtitles. Interface in English and Spanish. Made by Sico de Andrés (Affinity PRo, https://affinitypro.io).
+
+Key facts:
+
+- Platform: Windows 10 and 11. Portable .exe or installer. Not available for Mac or Linux.
+- Price: free, open source, MIT license.
+- How it connects: WhatsApp Web running hidden inside the app, linked once with a QR code (WhatsApp › Linked devices). It only listens to the Instinct chat.
+- No AI of its own, no API keys, no accounts, no telemetry. Data stays local in %APPDATA%\Instinct Desk.
+- Turn-based voice conversation with no clicks: you talk, it sends when you stop, Instinct replies, the app plays the reply and listens again. One button starts and ends the conversation.
+- Works minimized, behind other windows or in the tray; can start with Windows. When Instinct speaks, the mic opens automatically so you can answer.
+- Global shortcuts: Ctrl+Alt+V talk/end, Ctrl+Alt+R repeat last reply, Ctrl+Alt+N skip, Ctrl+Alt+M mute, Ctrl+Alt+T ask Instinct to save the last message as a task, Ctrl+Alt+I show window.
+- Tasks and reminders are handled by Instinct itself; you ask for them by voice ("remind me tomorrow").
+- Not affiliated with WhatsApp or Meta.
+
+## Links
+
+- [Download (latest release)](https://github.com/sicodeandres-lgtm/instinct-desk/releases/latest): portable .exe and installer
+- [Source code and full documentation (English)](https://github.com/sicodeandres-lgtm/instinct-desk/blob/main/README.en.md)
+- [Documentación completa (español)](https://github.com/sicodeandres-lgtm/instinct-desk/blob/main/README.md)
+- [Website (English)](https://sicodeandres-lgtm.github.io/instinct-desk/en/)
+- [Web (español)](https://sicodeandres-lgtm.github.io/instinct-desk/)

@@ -1,7 +1,7 @@
 {
   "name": "instinct-desk",
   "productName": "Instinct Desk",
-  "version": "1.3.4",
+  "version": "1.3.5",
   "description": "Habla con Instinct, tu agente personal en WhatsApp, por voz y sin tocar nada: te escucha, le envía lo que dices y te lee sus respuestas.",
   "main": "src/main/main.js",
   "author": "Sico de Andrés",

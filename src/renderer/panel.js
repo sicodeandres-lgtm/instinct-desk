@@ -778,6 +778,7 @@ $('btnRescan').addEventListener('click', () => { instinct.rescan(); $('settings'
 $('btnReload').addEventListener('click', () => { instinct.reloadWa(); $('settings').close(); });
 $('btnData').addEventListener('click', () => instinct.openDataFolder());
 $('btnDonate').addEventListener('click', () => instinct.donate());
+document.querySelectorAll('.affinity').forEach((b) => b.addEventListener('click', () => instinct.openAffinity()));
 
 // ───────────── eventos de la interfaz ─────────────
 $('btnSettings').addEventListener('click', openSettings);

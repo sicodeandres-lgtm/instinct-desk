@@ -486,3 +486,5 @@ fieldset:has(#cfgSchedEnabled:not(:checked)) .sched-days, fieldset:has(#cfgSched
 .settings .about { margin: 2px 0 0; text-align: center; font-size: 12px; color: var(--muted); }
 .settings .about .donate { padding: 0; border: 0; background: none; font: inherit; color: var(--accent); cursor: pointer; }
 .settings .about .donate:hover { text-decoration: underline; }
+.credit .link, .settings .about .link { padding: 0; border: 0; background: none; font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer; }
+.credit .link:hover, .settings .about .link:hover { color: var(--accent); text-decoration: underline; }

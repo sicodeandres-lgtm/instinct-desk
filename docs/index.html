@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Instinct Desk: habla por voz con tu agente de WhatsApp desde Windows</title>
+<meta name="description" content="App gratuita y de código abierto para Windows para hablar por voz, con las manos libres, con Instinct, tu agente personal en WhatsApp. Te escucha, envía notas de voz y te lee las respuestas.">
+<link rel="canonical" href="https://sicodeandres-lgtm.github.io/instinct-desk/">
+<link rel="alternate" hreflang="es" href="https://sicodeandres-lgtm.github.io/instinct-desk/">
+<link rel="alternate" hreflang="en" href="https://sicodeandres-lgtm.github.io/instinct-desk/en/">
+<link rel="alternate" hreflang="x-default" href="https://sicodeandres-lgtm.github.io/instinct-desk/en/">
+<link rel="icon" href="icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Instinct Desk: habla con tu agente de WhatsApp sin tocar el móvil">
+<meta property="og:description" content="App gratuita para Windows: te escucha, envía notas de voz a Instinct y te lee sus respuestas en voz alta.">
+<meta property="og:url" content="https://sicodeandres-lgtm.github.io/instinct-desk/">
+<meta property="og:image" content="https://sicodeandres-lgtm.github.io/instinct-desk/icon.png">
+<meta property="og:locale" content="es_ES">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Instinct Desk",
+  "description": "App de escritorio para Windows para hablar por voz, con las manos libres, con Instinct, un agente personal en WhatsApp. Escucha, envía notas de voz y lee las respuestas en voz alta.",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "Windows 10, Windows 11",
+  "inLanguage": ["es", "en"],
+  "license": "https://opensource.org/licenses/MIT",
+  "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+  "downloadUrl": "https://github.com/sicodeandres-lgtm/instinct-desk/releases/latest",
+  "codeRepository": "https://github.com/sicodeandres-lgtm/instinct-desk",
+  "url": "https://sicodeandres-lgtm.github.io/instinct-desk/",
+  "image": "https://sicodeandres-lgtm.github.io/instinct-desk/icon.png",
+  "author": {
+    "@type": "Person",
+    "name": "Sico de Andrés",
+    "affiliation": { "@type": "Organization", "name": "Affinity PRo", "url": "https://affinitypro.io" }
+  }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    { "@type": "Question", "name": "¿Qué es Instinct Desk?", "acceptedAnswer": { "@type": "Answer", "text": "Una app de escritorio para Windows que convierte el chat de WhatsApp con Instinct en una conversación por voz: hablas, se lo envía como nota de voz, y te lee la respuesta en voz alta." } },
+    { "@type": "Question", "name": "¿Es gratis?", "acceptedAnswer": { "@type": "Answer", "text": "Sí. Es gratis y de código abierto, con licencia MIT." } },
+    { "@type": "Question", "name": "¿Funciona en Mac o Linux?", "acceptedAnswer": { "@type": "Answer", "text": "Por ahora solo en Windows 10 y 11." } },
+    { "@type": "Question", "name": "¿Necesito una cuenta, una clave de API o pagar una IA?", "acceptedAnswer": { "@type": "Answer", "text": "No. La app no usa IA propia: quien entiende y contesta es Instinct. Solo necesitas WhatsApp en el móvil." } },
+    { "@type": "Question", "name": "¿Cómo se conecta a WhatsApp?", "acceptedAnswer": { "@type": "Answer", "text": "Con WhatsApp Web, dentro de la propia app. La vinculas una vez escaneando un código QR, igual que en el navegador." } },
+    { "@type": "Question", "name": "¿Lee mis otros chats?", "acceptedAnswer": { "@type": "Answer", "text": "No. Solo escucha el chat de Instinct. El resto de WhatsApp queda oculto y la app no lo toca." } },
+    { "@type": "Question", "name": "¿Dónde se guardan mis datos? ¿Envía algo a algún servidor?", "acceptedAnswer": { "@type": "Answer", "text": "Todo se queda en tu ordenador, en %APPDATA%\\Instinct Desk. La app no tiene telemetría ni servidores propios: solo habla con WhatsApp." } },
+    { "@type": "Question", "name": "¿Funciona con la ventana minimizada?", "acceptedAnswer": { "@type": "Answer", "text": "Sí. Funciona minimizada, tapada por otras ventanas o cerrada en la bandeja, y puede arrancar con Windows." } },
+    { "@type": "Question", "name": "¿Es una app oficial de WhatsApp?", "acceptedAnswer": { "@type": "Answer", "text": "No. Instinct Desk es un proyecto independiente y no está afiliado a WhatsApp ni a Meta." } }
+  ]
+}
+</script>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="./"><img src="icon.png" alt="" width="24" height="24">Instinct Desk</a>
+    <nav>
+      <a href="https://github.com/sicodeandres-lgtm/instinct-desk">GitHub</a>
+      <a href="en/" hreflang="en" lang="en">English</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="hero">
+      <div class="orb" aria-hidden="true"><div class="aura"></div><div class="ring"></div><div class="core"></div></div>
+      <h1>Habla con tu agente de WhatsApp sin tocar el móvil</h1>
+      <p class="lead">Instinct Desk es una app gratuita para Windows para hablar por voz con Instinct, tu agente personal en WhatsApp. Te escucha, le envía lo que dices como nota de voz y te lee sus respuestas en voz alta, con subtítulos.</p>
+      <div class="cta">
+        <a class="btn primary" href="https://github.com/sicodeandres-lgtm/instinct-desk/releases/latest">⬇ Descargar para Windows</a>
+        <a class="btn" href="https://github.com/sicodeandres-lgtm/instinct-desk">Ver el código</a>
+      </div>
+      <p class="small">Windows 10 y 11 · Portable o instalador · Código abierto (MIT)</p>
+    </div>
+
+    <section>
+      <h2>Cómo funciona</h2>
+      <ol class="steps">
+        <li><div><strong>Vincula WhatsApp una vez.</strong> La app muestra un código QR; lo escaneas desde <em>WhatsApp › Dispositivos vinculados</em>, como con WhatsApp Web.</div></li>
+        <li><div><strong>Escribe el número de Instinct.</strong> La app abre ese chat por detrás y solo escucha ese.</div></li>
+        <li><div><strong>Habla.</strong> Cuando te callas, lo envía como nota de voz. Instinct contesta, la app te lo lee y vuelve a escucharte. Sin clics.</div></li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>Qué tiene</h2>
+      <div class="features">
+        <div><h3>Conversación por turnos</h3><p>Hablas, te callas, se envía, contesta y vuelve a escucharte. Solo hay un botón: empezar y terminar.</p></div>
+        <div><h3>Un orbe que te dice qué pasa</h3><p>Respira cuando espera, le sale un aro verde cuando te escucha y ondula cuando Instinct habla.</p></div>
+        <div><h3>Sigue en segundo plano</h3><p>Funciona minimizada o en la bandeja. Si Instinct te habla, el micro se abre solo para que contestes.</p></div>
+        <div><h3>Privada</h3><p>Sin cuentas, sin claves y sin telemetría. Todo se guarda en tu ordenador.</p></div>
+        <div><h3>Atajos globales</h3><p>Ctrl+Alt+V para hablar desde cualquier app, Ctrl+Alt+R para repetir, Ctrl+Alt+T para apuntar una tarea.</p></div>
+        <div><h3>Español e inglés</h3><p>Sigue el idioma de Windows, y se puede cambiar en Ajustes.</p></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Preguntas frecuentes</h2>
+      <details><summary>¿Qué es Instinct Desk?</summary><p>Una app de escritorio para Windows que convierte el chat de WhatsApp con Instinct en una conversación por voz: hablas, se lo envía como nota de voz, y te lee la respuesta en voz alta.</p></details>
+      <details><summary>¿Es gratis?</summary><p>Sí. Es gratis y de código abierto, con licencia MIT.</p></details>
+      <details><summary>¿Funciona en Mac o Linux?</summary><p>Por ahora solo en Windows 10 y 11.</p></details>
+      <details><summary>¿Necesito una cuenta, una clave de API o pagar una IA?</summary><p>No. La app no usa IA propia: quien entiende y contesta es Instinct. Solo necesitas WhatsApp en el móvil.</p></details>
+      <details><summary>¿Cómo se conecta a WhatsApp?</summary><p>Con WhatsApp Web, dentro de la propia app. La vinculas una vez escaneando un código QR, igual que en el navegador.</p></details>
+      <details><summary>¿Lee mis otros chats?</summary><p>No. Solo escucha el chat de Instinct. El resto de WhatsApp queda oculto y la app no lo toca.</p></details>
+      <details><summary>¿Dónde se guardan mis datos? ¿Envía algo a algún servidor?</summary><p>Todo se queda en tu ordenador, en <code>%APPDATA%\Instinct Desk</code>. La app no tiene telemetría ni servidores propios: solo habla con WhatsApp.</p></details>
+      <details><summary>¿Funciona con la ventana minimizada?</summary><p>Sí. Funciona minimizada, tapada por otras ventanas o cerrada en la bandeja, y puede arrancar con Windows.</p></details>
+      <details><summary>¿Es una app oficial de WhatsApp?</summary><p>No. Instinct Desk es un proyecto independiente y no está afiliado a WhatsApp ni a Meta.</p></details>
+    </section>
+  </main>
+
+  <footer>
+    <p>By Sico de Andrés · <a href="https://affinitypro.io">Affinity PRo</a> · <a href="https://www.paypal.com/donate/?hosted_button_id=7S9XC9RWS7X56">☕ Invítame a un café</a></p>
+    <p class="note">WhatsApp es una marca de Meta Platforms, Inc. Instinct Desk no está afiliado a WhatsApp ni a Meta.</p>
+  </footer>
+</div>
+</body>
+</html>

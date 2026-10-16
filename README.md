@@ -2,9 +2,13 @@
 
 🇪🇸 Español · 🇬🇧 [English](README.en.md)
 
-*by Sico de Andrés* · [☕ Invítame a un café](https://www.paypal.com/donate/?hosted_button_id=7S9XC9RWS7X56)
+*by Sico de Andrés* · [Affinity PRo](https://affinitypro.io) · [☕ Invítame a un café](https://www.paypal.com/donate/?hosted_button_id=7S9XC9RWS7X56)
 
-Instinct Desk es la cara de escritorio de **Instinct**, tu agente personal en WhatsApp. No es un panel con botones: es una presencia con la que hablas.
+**Instinct Desk es una app gratuita y de código abierto para Windows para hablar por voz, con las manos libres, con Instinct, tu agente personal en WhatsApp.** Te escucha, le envía lo que dices como nota de voz y te lee sus respuestas en voz alta, con subtítulos. No hay que tocar el móvil ni hacer clics.
+
+**[⬇ Descargar para Windows](https://github.com/sicodeandres-lgtm/instinct-desk/releases/latest)**: portable o instalador.
+
+Es la cara de escritorio de Instinct. No es un panel con botones: es una presencia con la que hablas.
 
 - Una sola pantalla: el **orbe de Instinct** en el centro, que respira cuando está atento, le sale un aro verde cuando te escucha, sigue tu voz mientras hablas y ondula cuando te responde. Debajo, un único botón, **Hablar con Instinct / Terminar la conversación**, y lo que os vais diciendo como **subtítulos**.
 - **Conversación por turnos, sin clics.** Se empieza de dos formas: pulsando **Hablar con Instinct**, o simplemente cuando Instinct te habla (al terminar, el micro se abre solo para que le contestes). A partir de ahí: hablas, te callas, se lo envía, contesta, y vuelve a escucharte. Los únicos clics son empezar una conversación nueva y terminarla.
@@ -95,6 +99,38 @@ En Ajustes, el botón **Carpeta de datos** abre esa carpeta.
 - **No aparecen mensajes o no suenan:** en Ajustes, revisa el número de Instinct y pulsa **Cargar mensajes del chat**. Si sigue sin ir, pulsa **Reconectar**.
 - **Para ver qué está pasando:** Ajustes › **Mostrar WhatsApp** enseña la web de WhatsApp al lado. Vuelve a pulsarlo para ocultarla.
 - **WhatsApp Web ha cambiado su página:** el aviso *"No se detectan mensajes"* indica que hay que actualizar los selectores. Están todos en un único archivo: [src/shared/wa-selectors.js](src/shared/wa-selectors.js). Para encontrar los nuevos, pulsa **Mostrar WhatsApp**, haz clic en la parte de WhatsApp, pulsa `F12` (o `Ctrl+Shift+I`) e inspecciona un mensaje del chat. `diagnostico.json` dice qué selectores fallan.
+
+## Preguntas frecuentes
+
+**¿Qué es Instinct Desk?**
+Una app de escritorio para Windows que convierte el chat de WhatsApp con Instinct en una conversación por voz: hablas, se lo envía como nota de voz, y te lee la respuesta en voz alta.
+
+**¿Es gratis?**
+Sí. Es gratis y de código abierto, con licencia MIT.
+
+**¿Funciona en Mac o Linux?**
+Por ahora solo en Windows 10 y 11.
+
+**¿Necesito una cuenta, una clave de API o pagar una IA?**
+No. La app no usa IA propia: quien entiende y contesta es Instinct. Solo necesitas WhatsApp en el móvil.
+
+**¿Cómo se conecta a WhatsApp?**
+Con WhatsApp Web, dentro de la propia app. La vinculas una vez escaneando un código QR, igual que en el navegador.
+
+**¿Lee mis otros chats?**
+No. Solo escucha el chat de Instinct. El resto de WhatsApp queda oculto y la app no lo toca.
+
+**¿Dónde se guardan mis datos? ¿Envía algo a algún servidor?**
+Todo se queda en tu ordenador, en `%APPDATA%\Instinct Desk`. La app no tiene telemetría ni servidores propios: solo habla con WhatsApp.
+
+**¿Funciona con la ventana minimizada?**
+Sí. Funciona minimizada, tapada por otras ventanas o cerrada en la bandeja, y puede arrancar con Windows.
+
+**¿Puedo escribirle en vez de hablarle?**
+Sí. Hay una línea de texto debajo del orbe, y lo que le escribas desde el móvil también aparece en la conversación.
+
+**¿Es una app oficial de WhatsApp?**
+No. Instinct Desk es un proyecto independiente y no está afiliado a WhatsApp ni a Meta.
 
 ## Desarrollo
 
