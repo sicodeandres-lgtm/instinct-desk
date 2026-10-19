@@ -38,10 +38,8 @@
 
     <form class="setup-card hidden" id="setupPhone">
       <h2 data-i18n="setup.phone.title">¿Cuál es el número de Instinct?</h2>
-      <p class="muted" data-i18n="setup.phone.text">Con prefijo internacional. A partir de ahí hablarás con él por voz, sin tocar nada.</p>
+      <p class="muted" data-i18n="setup.phone.text">Con prefijo internacional. A partir de ahí hablarás con él por voz: pulsas el botón y hablas.</p>
       <input id="setupPhoneInput" placeholder="+34 600 111 222" inputmode="tel" autocomplete="off" required>
-      <label class="check setup-voice"><input type="checkbox" id="setupVoice" checked> <span data-i18n="setup.phone.voice">Pedir a Instinct que me conteste siempre por voz, salvo los mensajes con enlaces</span></label>
-      <small class="muted" data-i18n="setup.phone.voiceHelp">Necesario para hablar con él sin tocar nada. Se lo pediré en el idioma de la app.</small>
       <button class="btn" type="submit" data-i18n="setup.phone.start">Empezar</button>
     </form>
   </section>
@@ -114,10 +112,6 @@
 
       <fieldset>
         <legend data-i18n="cfg.convo">Conversación</legend>
-        <label class="check"><input type="checkbox" id="cfgHandsFree"> <span data-i18n="cfg.handsFree">Contestar a Instinct sin clic</span></label>
-        <small data-i18n="cfg.handsFree.help">Cuando Instinct termina de hablarte, el micro se abre solo para que le contestes, y seguís por turnos hasta que pulses «Terminar la conversación». Si lo desactivas, solo te escucha cuando pulses «Hablar con Instinct» o Ctrl+Alt+V.</small>
-        <label class="check"><input type="checkbox" id="cfgVoiceReplies"> <span data-i18n="cfg.voiceReplies">Pedir a Instinct que me conteste siempre por voz, salvo los mensajes con enlaces</span></label>
-        <small data-i18n="cfg.voiceReplies.help">Se lo pido a Instinct en el idioma de la app. Sin esto te contestaría por escrito y la conversación por voz no funciona bien.</small>
         <label class="check"><input type="checkbox" id="cfgMuted"> <span data-i18n="cfg.muted">Silenciar: no reproducir nada automáticamente</span></label>
         <label class="check"><input type="checkbox" id="cfgAutoAudio"> <span data-i18n="cfg.autoAudio">Reproducir sus notas de voz al llegar</span></label>
         <label class="check"><input type="checkbox" id="cfgAutoText"> <span data-i18n="cfg.autoText">Leer sus textos en voz alta al llegar</span></label>
@@ -193,7 +187,7 @@
 
       <fieldset class="keys">
         <legend data-i18n="cfg.keys">Atajos (funcionan desde cualquier ventana)</legend>
-        <p><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>V</kbd> <span data-i18n="cfg.keys.v">empezar o terminar la conversación</span></p>
+        <p><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>V</kbd> <span data-i18n="cfg.keys.v">hablar con Instinct, enviar o interrumpirle</span></p>
         <p><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>R</kbd> <span data-i18n="cfg.keys.r">repetir su última respuesta</span></p>
         <p><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>N</kbd> <span data-i18n="cfg.keys.n">saltar lo que está sonando</span></p>
         <p><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>M</kbd> <span data-i18n="cfg.keys.m">silenciar / activar</span></p>
@@ -211,6 +205,7 @@
   </dialog>
 
   <script src="../shared/i18n.js"></script>
+  <script src="orb.js"></script>
   <script src="panel.js"></script>
 </body>
 </html>

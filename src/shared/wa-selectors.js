@@ -35,6 +35,9 @@ module.exports = {
   // Texto seleccionable del mensaje
   messageText: '[data-testid="selectable-text"], .selectable-text',
 
+  // Reacciones bajo la burbuja (👍 ❤️ ✅…): cada emoji es un <img alt="👍">
+  reaction: '[data-testid="reaction-bubble"] img[alt], [data-testid="reaction-bubble-item"] img[alt]',
+
   // Botón de reproducir/pausar una nota de voz
   audioPlay: 'span[data-icon="audio-play"], span[data-icon="ptt-play"], span[data-icon*="audio-play"], span[data-icon="ic-play-arrow"], button[aria-label*="Reproducir"], button[aria-label*="Play"]',
   audioPause: 'span[data-icon="audio-pause"], span[data-icon="ptt-pause"], span[data-icon*="audio-pause"], span[data-icon="ic-pause"], button[aria-label*="Pausar"], button[aria-label*="Pause"]',

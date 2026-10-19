@@ -13,6 +13,7 @@ class Playback {
    * @param {() => void} h.stopAll
    * @param {() => boolean} h.isBlocked  true mientras el usuario graba una nota de voz
    * @param {(item) => string|null} h.fallbackFile  audio local si WhatsApp no lo encuentra
+   * @param {(item) => void} [h.onMissing]  no está ni en WhatsApp ni guardado
    * @param {(state) => void} h.onChange
    */
   constructor(h) {
@@ -69,6 +70,7 @@ class Playback {
             const result = await this.h.playWaAudio(this.current);
             const file = result === 'not-found' ? this.h.fallbackFile(this.current) : null;
             if (file) await this.h.playInPanel({ ...this.current, type: 'file', file });
+            else if (result === 'not-found') this.h.onMissing?.(this.current);
           } else {
             await this.h.playInPanel(this.current);
           }

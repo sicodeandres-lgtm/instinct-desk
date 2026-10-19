@@ -107,6 +107,9 @@ function windowAway() {
 
 function sendWindowState() {
   if (waView && !waView.webContents.isDestroyed()) waView.webContents.send('wa:window', { away: windowAway() });
+  if (panelView && !panelView.webContents.isDestroyed()) {
+    panelView.webContents.send('panel:window', { hidden: !win || !win.isVisible() || win.isMinimized() });
+  }
 }
 
 const fmtDur = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
@@ -117,8 +120,9 @@ function notifyIfAway(msg) {
     const body = msg.kind === 'audio'
       ? `${tr('notif.voiceNote')}${msg.duration ? ` · ${fmtDur(msg.duration)}` : ''}`
       : msg.text.slice(0, 220);
-    // Sin sonido propio: ya habla la app (salvo si está silenciada)
-    const n = new Notification({ title: 'Instinct', body, icon: ICON, silent: !store.mutedNow() });
+    // Sin sonido propio: ya habla la app (salvo si está silenciada a mano). En horario de
+    // silencio tampoco suena: Instinct no tiene que hablarte si no le preguntas.
+    const n = new Notification({ title: 'Instinct', body, icon: ICON, silent: !store.config.muted });
     liveNotifications.add(n);
     const forget = () => liveNotifications.delete(n);
     n.on('click', () => { forget(); showWindow(); });
@@ -163,6 +167,7 @@ const playback = new Playback({
   },
   isBlocked: () => waStatus.recording,
   fallbackFile: (item) => store.getMessage(item.msgId)?.audioFile || null,
+  onMissing: (item) => { if (item.manual) showToast(tr('err.audioGone')); },
   onStart: (item) => {
     const msg = item.msgId && store.getMessage(item.msgId);
     if (msg && !msg.heard) store.updateMessage(msg.id, { heard: true });
@@ -170,7 +175,7 @@ const playback = new Playback({
   onChange: () => pushState(),
 });
 
-function playMessage(msg, { now = false } = {}) {
+function playMessage(msg, { now = false, manual = false } = {}) {
   let item;
   if (msg.kind === 'audio') {
     item = msg.audioFile && !waStatus.inChat
@@ -179,6 +184,7 @@ function playMessage(msg, { now = false } = {}) {
   } else {
     item = { type: 'tts', msgId: msg.id, text: msg.text };
   }
+  if (manual) item.manual = true; // pedido con un clic: no es una respuesta nueva de Instinct
   if (now) playback.playNow(item);
   else playback.enqueue(item);
 }
@@ -197,7 +203,9 @@ function addMessage(m, live) {
   });
   const c = store.config;
   if (live) notifyIfAway(msg);
-  if (live && !store.mutedNow() && ((msg.kind === 'audio' && c.autoAudio) || (msg.kind === 'text' && c.autoText))) {
+  // En horario de silencio solo suena lo que contesta a algo que le has dicho
+  const mayTalk = !store.config.muted && (!store.mutedBySchedule() || askedRecently());
+  if (live && mayTalk && ((msg.kind === 'audio' && c.autoAudio) || (msg.kind === 'text' && c.autoText))) {
     playMessage(msg);
   }
   pushState();
@@ -244,20 +252,27 @@ async function askInstinctTask() {
   const r = await sendText(tr('instinct.task'));
   if (!r?.ok) return showToast(r?.error || tr('err.askTask'), true);
   showToast(tr('toast.taskAsked'));
-  if (!store.mutedNow()) playback.enqueue({ type: 'tts', msgId: null, text: tr('tts.taskAsked') });
+  if (!store.config.muted) playback.enqueue({ type: 'tts', msgId: null, text: tr('tts.taskAsked') });
 }
 
-// Al entrar o salir del silencio por horario se corta lo que suene y se avisa al panel
+// Horario de silencio: no es silencio total, es que Instinct no te habla si no le preguntas.
+// Lo que llega poco después de que le digas o escribas algo es su respuesta y sí suena.
+const ASK_WINDOW_MS = 5 * 60 * 1000;
+let lastAskAt = 0;
+const markAsked = () => { lastAskAt = Date.now(); };
+const askedRecently = () => Date.now() - lastAskAt < ASK_WINDOW_MS;
+
+// Al entrar o salir del horario de silencio se avisa al panel y a Instinct
 let lastBySchedule = null;
 function checkSchedule() {
   const m = store.mutedBySchedule();
   if (lastBySchedule === null) { lastBySchedule = m; return; }
   if (m === lastBySchedule) return;
   lastBySchedule = m;
-  if (m) playback.clear();
+  if (m && !askedRecently()) playback.clear(); // si te está contestando, que termine
   showToast(m ? tr('toast.schedOff') : tr('toast.schedOn'));
   pushState();
-  maybeSendInstructions(); // en silencio, que Instinct escriba; con sonido, que vuelva a hablar
+  maybeSendInstructions(); // en silencio, que no te hable por su cuenta; al acabar, que pueda
 }
 
 // ───────────── WhatsApp ─────────────
@@ -314,6 +329,11 @@ ipcMain.on('wa:messages', (_e, { mode, messages }) => {
     // Lo que llegó con la app cerrada también se lee al abrirla (las últimas respuestas)
     if (mode !== 'baseline') addMessage(m, mode === 'live' || (mode === 'catchup' && catchupSkip-- <= 0));
   }
+  // Las reacciones (👍 ❤️ ✅…) llegan o cambian después del mensaje: se copian siempre
+  for (const m of messages) {
+    const old = store.getMessage(m.id);
+    if (old && (old.reactions || '') !== (m.reactions || '')) store.updateMessage(m.id, { reactions: m.reactions || '' });
+  }
   pushState();
 });
 
@@ -345,42 +365,40 @@ ipcMain.on('wa:status', (_e, status) => {
 });
 
 // Enviar las instrucciones a Instinct la primera vez que el chat está listo. Se recuerda en
-// la configuración (número, versión, idioma y petición de voz) para no repetirlas; si cambia
-// el número, el texto o el idioma, se vuelven a enviar enteras. Si solo cambia la casilla de
-// «contestar por voz» (Ajustes), se le manda únicamente ese cambio.
-// Sin la petición de voz no funciona: Instinct contestaría por escrito. Por eso va activada
-// por defecto y el usuario la acepta (o la quita) en el primer uso y en Ajustes.
-// En horario de silencio no tiene sentido que mande audios: se le pide que escriba hasta
-// que se le avise, y al volver el horario de sonido, que vuelva a contestar por voz.
+// la configuración (número, versión, idioma, voz y horario de silencio) para no repetirlas;
+// si cambia el número, el texto o el idioma, se vuelven a enviar enteras.
+// La app es para hablar con Instinct: siempre se le pide que conteste por audio (salvo los
+// mensajes con URLs). En horario de silencio se le pide además que no te hable por su
+// cuenta, y al acabar, que ya puede; esos avisos sueltos piden que no los conteste.
 let instructionsTimer = null;
 let sendingInstructions = false;
-const silencedBySchedule = () => Boolean(store.config.voiceReplies) && store.mutedBySchedule();
-const wantVoice = () => Boolean(store.config.voiceReplies) && !store.mutedBySchedule();
+const quietNow = () => store.mutedBySchedule();
 function instructionsPending() {
   const ph = digits(store.config.phone);
   if (!ph) return null;
   const sent = store.config.instructionsSent || {};
   if (sent.phone !== ph || (sent.version || 0) < INSTRUCTIONS_VERSION || sent.lang !== lang()) return 'all';
-  if (Boolean(sent.voice) !== wantVoice()) return 'voice';
+  if (!sent.voice || Boolean(sent.silent) !== quietNow()) return 'voice';
   return null;
 }
 function voiceText() {
-  if (wantVoice()) return tr('instinct.voice');
-  return tr(silencedBySchedule() ? 'instinct.silenceOn' : 'instinct.voiceOff');
+  return quietNow() ? `${tr('instinct.voice')} ${tr('instinct.silenceOn')}` : tr('instinct.voice');
 }
 function instructionsText(what) {
   if (what === 'voice') {
-    const wasSilent = Boolean(store.config.instructionsSent?.silent);
-    return wantVoice() && wasSilent ? `${tr('instinct.silenceOff')} ${tr('instinct.voice')}` : voiceText();
+    // Configuraciones anteriores sin la petición de voz: se pide ahora. Si ya la tenía,
+    // solo cambia el horario de silencio.
+    const change = !store.config.instructionsSent?.voice ? voiceText()
+      : tr(quietNow() ? 'instinct.silenceOn' : 'instinct.silenceOff');
+    return `${change} ${tr('instinct.noReply')}`;
   }
-  return store.config.voiceReplies ? `${voiceText()}
+  return `${voiceText()}
 
-${tr('instinct.instructions')}` : tr('instinct.instructions');
+${tr('instinct.instructions')}`;
 }
-function instructionsToast(what, { voice, silent, wasSilent }) {
-  if (silent) return tr('toast.silenceOn');
-  if (voice) return tr(what === 'voice' && wasSilent ? 'toast.silenceOff' : 'toast.voiceOn');
-  return tr(what === 'voice' ? 'toast.voiceOff' : 'toast.instructions');
+function instructionsToast(what, { silent, hadVoice }) {
+  if (what === 'voice' && hadVoice) return tr(silent ? 'toast.silenceOn' : 'toast.silenceOff');
+  return tr(silent ? 'toast.silenceOn' : 'toast.voiceOn');
 }
 function maybeSendInstructions() {
   if (!instructionsPending() || notReady() || sendingInstructions) return;
@@ -391,15 +409,14 @@ function maybeSendInstructions() {
     if (!what || notReady() || sendingInstructions) return;
     sendingInstructions = true;
     try {
-      const voice = wantVoice();
-      const silent = silencedBySchedule();
-      const wasSilent = Boolean(store.config.instructionsSent?.silent);
+      const silent = quietNow();
+      const hadVoice = Boolean(store.config.instructionsSent?.voice);
       const r = await sendText(instructionsText(what));
       if (!r?.ok) return;
       store.updateConfig({ instructionsSent: {
-        phone: digits(store.config.phone), version: INSTRUCTIONS_VERSION, lang: lang(), voice, silent, at: new Date().toISOString(),
+        phone: digits(store.config.phone), version: INSTRUCTIONS_VERSION, lang: lang(), voice: true, silent, at: new Date().toISOString(),
       } });
-      showToast(instructionsToast(what, { voice, silent, wasSilent }));
+      showToast(instructionsToast(what, { silent, hadVoice }));
       pushState();
     } finally {
       sendingInstructions = false;
@@ -505,18 +522,18 @@ ipcMain.handle('config:set', (_e, patch) => {
   if ('phone' in next && digits(next.phone) !== digits(prev.phone)) loadWhatsApp();
   if ('chatName' in next || 'phone' in next || 'audioOutput' in next) sendWaConfig();
   if ('startWithWindows' in next) applyLoginItem();
-  if (('muted' in next || 'schedule' in next) && store.mutedNow()) playback.clear();
+  if ('muted' in next && store.config.muted) playback.clear();
   if ('muted' in next || 'language' in next) buildTrayMenu();
   if ('language' in next) updateTitle();
   if ('panelWidth' in next) layout();
-  if ('voiceReplies' in next || 'language' in next || 'schedule' in next) maybeSendInstructions();
+  if ('language' in next || 'schedule' in next) maybeSendInstructions();
   pushState();
   return store.config;
 });
 
 ipcMain.handle('msg:play', (_e, msgId) => {
   const msg = store.getMessage(msgId);
-  if (msg) playMessage(msg, { now: true });
+  if (msg) playMessage(msg, { now: true, manual: true });
 });
 ipcMain.handle('msg:ask-task', () => askInstinctTask());
 
@@ -534,14 +551,20 @@ ipcMain.handle('wa:open-instinct', () => waView.webContents.send('wa:open-instin
 ipcMain.handle('wa:rescan', () => waView.webContents.send('wa:rescan'));
 ipcMain.handle('wa:reload', () => loadWhatsApp());
 ipcMain.handle('wa:toggle-visible', () => setWaVisible(!waVisible));
-ipcMain.handle('wa:send-text', (_e, text) => sendText(text));
+ipcMain.handle('wa:send-text', async (_e, text) => {
+  const r = await sendText(text);
+  if (r?.ok) markAsked();
+  return r;
+});
 ipcMain.handle('wa:voice', async (_e, arg) => {
   const { action, keepQueue } = typeof arg === 'string' ? { action: arg } : (arg || {});
   if (notReady()) return { ok: false, error: tr('err.notConnected') };
   // Que no hable mientras grabas. En modo conversación la cola se conserva: la
   // respuesta que llegue sonará en cuanto termine la grabación.
   if (action === 'start' && !keepQueue) playback.clear();
-  return askWa('voice', action);
+  const r = await askWa('voice', action);
+  if (action === 'send' && r?.ok) markAsked();
+  return r;
 });
 ipcMain.handle('app:open-data-folder', () => shell.openPath(app.getPath('userData')));
 ipcMain.handle('app:donate', () => shell.openExternal(DONATE_URL));

@@ -2,7 +2,7 @@
 // El orbe refleja el estado (escucha, te oye, envía, habla); la conversación va debajo
 // como subtítulos. Las tareas y recordatorios son cosa de Instinct: aquí solo se le piden.
 // WhatsApp va oculto detrás y hace de conexión.
-/* global instinct, I18N */
+/* global instinct, I18N, Orb */
 const $ = (id) => document.getElementById(id);
 const digits = (s) => String(s || '').replace(/\D/g, '');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -11,9 +11,9 @@ let S = null;              // último estado recibido
 let lastToastAt = 0;
 let toastTimer = null;
 let stateSince = { key: '', at: Date.now() };
-let wasPlaying = false;    // para detectar cuándo termina de hablar Instinct
-let wokeByInstinct = false; // Instinct acaba de hablarte: se abre el micro para que le contestes
-let skipWake = false;       // lo que sonaba al terminar la conversación no la vuelve a abrir
+let transcriptKey = '';     // no rehacer la conversación si no cambia (se perdería el clic en un audio)
+let textSending = false;    // se está enviando un mensaje escrito
+let textWait = null;        // { since, after, timer }: le has hablado o escrito y se espera su respuesta
 
 // ───────────── idioma ─────────────
 // Español o inglés. Por defecto, el del sistema/navegador; en Ajustes se puede fijar.
@@ -162,18 +162,16 @@ function uiState() {
   if (setupStep()) return 'offline';
   if (!status.inChat) return 'connecting';
   if (convo) {
-    if (convo.phase === 'listening' && convo.spoke) return 'hearing';
-    if (convo.phase === 'sending' || convo.hold) return 'sending';
-    if (playback.current) return 'speaking';
-    if (convo.awaiting) return 'thinking'; // turno de Instinct: micro cerrado hasta que conteste
-    // Mientras se rearma la grabación (cancelar + empezar) se sigue viendo «Te escucho»:
-    // así el orbe no parpadea de color cada vez que se descarta una grabación vacía
-    return 'listening';
+    if (convo.phase === 'starting') return 'starting'; // sin aro verde hasta que WhatsApp graba de verdad
+    if (convo.phase === 'sending') return 'sending';
+    return convo.spoke ? 'hearing' : 'listening';
   }
   if (playback.current) return 'speaking';
+  if (textSending) return 'sending';
+  if (textWait) return 'thinking'; // le has hablado o escrito: se espera su respuesta, con el micro cerrado
   if (status.recording) return 'listening';
-  if (config.muted || S.mutedBySchedule) return 'muted';
-  if (convoPaused === 'idle' || convoPaused === 'manual') return 'rest';
+  if (config.muted) return 'muted';
+  if (S.mutedBySchedule) return 'quiet'; // no te habla por su cuenta, pero puedes preguntarle
   return 'idle';
 }
 
@@ -184,9 +182,13 @@ function renderStage() {
   document.body.dataset.state = st;
   let [title, hint] = t(`stage.${st}`).split('|');
   const { current, pending } = S.playback;
-  if (st === 'speaking') hint = current.type === 'tts' ? t('stage.speakingText') : t('stage.speakingAudio');
-  if (st === 'thinking' && convo?.awaitSince) {
-    const secs = Math.floor((Date.now() - convo.awaitSince) / 1000);
+  if (st === 'speaking') {
+    const mine = S.messages.find((m) => m.id === current.msgId)?.from === 'me';
+    hint = current.type === 'tts' ? t('stage.speakingText') : mine ? t('stage.speakingMine') : t('stage.speakingAudio');
+  }
+  if (st === 'sending' && textSending) hint = t('stage.sendingText');
+  if (st === 'thinking' && textWait) {
+    const secs = Math.floor((Date.now() - textWait.since) / 1000);
     hint = t('stage.thinkingFor', { t: `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}` });
   }
   $('stateTitle').textContent = title;
@@ -195,18 +197,21 @@ function renderStage() {
   $('nowQueue').textContent = pending ? t('stage.queue', { n: pending }) : '';
   const talk = $('btnTalk');
   talk.classList.toggle('hidden', st === 'offline' || st === 'connecting');
-  talk.classList.toggle('stop', Boolean(convo));
-  talk.textContent = convo ? t('talk.stop') : t('talk.start');
+  // Un solo botón: «Hablar con Instinct», «Enviar» mientras te escucha, «Interrumpir» mientras habla
+  talk.classList.toggle('send', Boolean(convo));
+  talk.disabled = Boolean(convo) && convo.phase !== 'listening';
+  talk.textContent = convo ? t('talk.send') : st === 'speaking' ? t('talk.interrupt') : t('talk.start');
   if (!convo) document.body.style.setProperty('--level', '0');
 }
 
 // ───────────── transcripción ─────────────
 function renderTranscript() {
-  const box = $('transcript');
-  const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
   const msgs = S.messages.filter((m) => m.estado !== 'ignorado');
   const playingId = S.playback.current?.msgId;
   const lastIn = [...msgs].reverse().find((m) => m.from !== 'me');
+  const key = JSON.stringify([LANG, playingId, msgs.map((m) => [m.id, m.kind, m.text, m.duration, m.time])]);
+  if (key === transcriptKey) return;
+  transcriptKey = key;
   // Mensajes seguidos del mismo lado = un turno (como en un chat: tú a la derecha, Instinct a la izquierda)
   const turns = [];
   for (const m of msgs) {
@@ -217,8 +222,21 @@ function renderTranscript() {
   }
   $('lines').replaceChildren(...turns.map((t) => turn(t, playingId, lastIn)));
   $('chatEmpty').classList.toggle('hidden', msgs.length > 0);
-  if (nearBottom) box.scrollTop = box.scrollHeight;
+  if (stickToBottom) toBottom();
 }
+
+// La conversación se abre y se queda en lo último, sin tener que bajar. Solo deja de seguir
+// el final si subes tú a leer; al volver abajo, sigue otra vez. También al cambiar de tamaño
+// (ventana, orbe, avisos) o al mostrarse tras estar oculta, se vuelve a pegar al final.
+const transcriptBox = $('transcript');
+let stickToBottom = true;
+function toBottom() { transcriptBox.scrollTop = transcriptBox.scrollHeight; }
+transcriptBox.addEventListener('scroll', () => {
+  if (!transcriptBox.clientHeight) return; // oculta: no cuenta como que hayas subido
+  stickToBottom = transcriptBox.scrollHeight - transcriptBox.scrollTop - transcriptBox.clientHeight < 40;
+});
+new ResizeObserver(() => { if (stickToBottom) toBottom(); }).observe(transcriptBox);
+new ResizeObserver(() => { if (stickToBottom) toBottom(); }).observe($('lines'));
 
 function turn({ mine, msgs }, playingId, lastIn) {
   const parts = [];
@@ -230,18 +248,32 @@ function turn({ mine, msgs }, playingId, lastIn) {
     } else {
       notes = null;
       const cls = ['say', m.id === playingId && 'playing', m === lastIn && 'last'].filter(Boolean).join(' ');
-      parts.push(el('div', { class: cls }, m.text));
+      parts.push(el('div', { class: cls }, m.text, reactions(m)));
     }
   }
   const time = msgs[msgs.length - 1].time;
   return el('div', { class: `turn ${mine ? 'me' : 'in'}` }, ...parts, time && el('div', { class: 'when' }, time));
 }
 
+// Cada nota de voz, tuya o de Instinct, se escucha con un clic; otro clic la para
 function voiceNote(m, playing) {
-  return el('span', { class: `note${playing ? ' playing' : ''}`, title: t('chat.voiceNote') },
+  const label = playing ? t('chat.stopNote') : t('chat.playNote');
+  return el('button', { type: 'button', class: `note${playing ? ' playing' : ''}`, 'data-id': m.id, title: label, 'aria-label': label },
   el('span', { class: 'wave' }, el('i'), el('i'), el('i'), el('i'), el('i')),
-  m.duration ? fmtDuration(m.duration) : null);
+  m.duration ? fmtDuration(m.duration) : null, reactions(m));
 }
+
+// Los emojis con los que Instinct reacciona a un mensaje, como en WhatsApp
+function reactions(m) {
+  return m.reactions ? el('span', { class: 'react', 'aria-label': m.reactions }, m.reactions) : null;
+}
+
+$('lines').addEventListener('click', (e) => {
+  const note = e.target.closest('.note[data-id]');
+  if (!note) return;
+  if (note.classList.contains('playing')) instinct.skip();
+  else instinct.msgPlay(note.dataset.id);
+});
 
 // ───────────── voz (TTS) y audios guardados ─────────────
 let playing = null; // { token, audio, utterances, started, watchdog }
@@ -352,6 +384,7 @@ instinct.onPlay((p) => {
   if (p.type === 'file' && p.file) {
     const a = new Audio(p.file);
     playing.audio = a;
+    Orb.attachAudio(a); // el orbe late con su voz
     a.onended = () => finish(p.token);
     a.onerror = () => finish(p.token);
     applyOutput(a).then(() => a.play()).catch(() => finish(p.token));
@@ -369,6 +402,7 @@ function stopLocal() {
 }
 
 instinct.onStop(stopLocal);
+instinct.onWindow?.((w) => Orb.setHidden(w.hidden));
 
 // ───────────── escribir a Instinct ─────────────
 const composerText = $('composerText');
@@ -383,21 +417,18 @@ $('composer').addEventListener('submit', async (e) => {
   const text = composerText.value.trim();
   if (!text) return;
   $('btnSend').disabled = true;
-  // Si estaba grabando tu voz, se suelta el micrófono de WhatsApp para poder teclear
+  textSending = true;
+  render();
+  // Si estaba grabando tu voz, se descarta y se suelta el micrófono de WhatsApp para poder teclear
   const c = convo;
   if (c) {
-    c.hold = true;
     while (convo === c && c.busy) await sleep(100);
-    if (convo === c && c.phase === 'listening') await convoVoice('cancel');
-    render();
+    if (convo === c) { convoEnd(); await sleep(300); }
   }
+  const after = lastIncomingId();
   const r = await instinct.sendText(text);
-  if (convo === c && c) {
-    c.hold = false;
-    c.playedAt = Date.now();
-    c.lastActivity = Date.now();
-    if (r?.ok) convoAwait(c);
-  }
+  textSending = false;
+  if (r?.ok) textWaitStart(after);
   $('btnSend').disabled = false;
   if (r?.ok) {
     composerText.value = '';
@@ -417,137 +448,187 @@ composerText.addEventListener('keydown', (e) => {
 });
 composerText.addEventListener('input', autosize);
 
-// ───────────── conversación manos libres ─────────────
-// Como hablar con una IA por voz: se graba sola una nota de voz en WhatsApp; el micrófono
-// del panel detecta cuándo hablas y, al callarte, la envía. La respuesta de Instinct suena
-// y, al terminar, se vuelve a escuchar. Arranca sola al conectar (ajuste "manos libres").
-// Si llega una respuesta mientras graba y aún no has dicho nada, esa grabación se
-// descarta para que suene; si estabas hablando, espera a que termines.
-// Tras un rato sin actividad descansa, y despierta en cuanto Instinct te hable.
+// Tras hablarle o escribirle, el orbe queda esperando su respuesta (con el reloj) hasta que
+// llegue un mensaje suyo, empiece a sonar algo o pase el plazo. El micro sigue cerrado.
+function textWaitStart(after) {
+  textWaitEnd();
+  textWait = { since: Date.now(), after, timer: setInterval(textWaitTick, 500) };
+}
+
+function textWaitEnd() {
+  if (!textWait) return;
+  clearInterval(textWait.timer);
+  textWait = null;
+}
+
+function textWaitTick() {
+  const w = textWait;
+  if (!w || !S) return;
+  if (convo || S.playback.current || lastIncomingId() !== w.after) textWaitEnd();
+  else if (Date.now() - w.since > CONVO.replyTimeoutMs) {
+    textWaitEnd();
+    showToast(t('toast.noReplyText'));
+  }
+  render();
+}
+
+// ───────────── hablar con Instinct ─────────────
+// Un clic, un turno: pulsas «Hablar con Instinct» y se graba una nota de voz en WhatsApp.
+// El micrófono del panel detecta cuándo hablas y, al callarte, la envía (o pulsas «Enviar»).
+// Enviada, el micro se cierra: nunca se queda escuchando. Su respuesta suena sola; si
+// quieres que se calle, «Interrumpir». Para volver a hablarle, otra vez el botón.
 const CONVO = {
-  silenceMs: 1600,          // silencio tras hablar para dar la frase por terminada y enviar
-  minSpeechMs: 300,         // voz seguida mínima para considerar que estás hablando
-  minUtteranceMs: 900,      // voz total mínima para enviar: una tos o un golpe se descartan
-  maxQuietMs: 60000,        // grabación sin voz: se descarta y se empieza otra limpia
-  idleStopMs: 2 * 60 * 1000, // nadie dice nada durante este tiempo: la conversación termina sola
-  restartDelayMs: 700,      // respiro tras una respuesta antes de volver a grabar
-  replyTimeoutMs: 90000,    // por turnos: si Instinct no contesta en este tiempo, vuelve a escucharte
-  minLevel: 0.015,          // nivel mínimo absoluto para contar como voz
+  tickMs: 40,               // cada cuánto se mira el micro (el analizador cubre todo el intervalo, sin huecos)
+  silenceMs: 1500,          // silencio tras hablar para dar la frase por terminada y enviar
+  onsetMs: 250,             // voz (con huecos cortos entre sílabas) para considerar que estás hablando
+  gapMs: 250,               // hueco que no corta una racha de voz
+  minUtteranceMs: 700,      // voz total mínima para enviar al callarte: una tos o un golpe no bastan
+  maxQuietMs: 20000,        // pulsaste el botón y no dices nada: se descarta
+  mutedMs: 3000,            // el micro solo da ceros: está silenciado (Windows o la tecla del portátil)
+  replyTimeoutMs: 90000,    // si Instinct no contesta en este tiempo, se deja de esperar
+  floorMs: 3000,            // ventana del ruido de fondo: el mínimo de estos últimos segundos
+  minLevel: 0.002,          // nivel mínimo absoluto (en la banda de la voz) para contar como voz
+  onRatio: 3.2,             // ~10 dB sobre el ruido de fondo para empezar a contar como voz…
+  holdRatio: 2,             // …y ~6 dB para seguir: los finales de frase suaves no se cortan
+  dynMs: 600,               // la voz sube y baja con las sílabas; un ventilador o un zumbido, no:
+  dynRatio: 2,              // sin ~6 dB de variación en este tiempo, no es voz
 };
-let convo = null;       // { phase: 'wait'|'starting'|'listening'|'sending'|'cancelling', spoke, hold, ... }
-let convoPaused = null; // por qué no está activa: null | 'manual' | 'idle' | 'error'
+let convo = null; // tu turno en curso: { phase: 'starting'|'listening'|'sending', spoke, ... }
 
 function convoPlaying() {
   return Boolean(S?.playback?.current) || (S?.playback?.pending || 0) > 0;
 }
 
+// Nivel que se ve en el orbe: dB sobre el ruido de fondo, igual en un micro flojo que en uno fuerte
 function renderConvo() {
-  if (!convo) return;
-  document.body.style.setProperty('--level', String(Math.min(1, Math.max(0, (convo.level - convo.floor) * 7))));
-}
-
-// Nivel del micrófono (RMS) y detección de voz con suelo de ruido adaptativo
-function convoHearing() {
   const c = convo;
-  c.analyser.getFloatTimeDomainData(c.buf);
-  let sum = 0;
-  for (let i = 0; i < c.buf.length; i++) sum += c.buf[i] * c.buf[i];
-  const rms = Math.sqrt(sum / c.buf.length);
-  c.level = rms;
-  // El suelo baja rápido y sube despacio; no se adapta mientras suena Instinct (eco)
-  if (c.phase === 'listening' || !convoPlaying()) {
-    c.floor = rms < c.floor ? c.floor * 0.85 + rms * 0.15 : c.floor * 0.995 + rms * 0.005;
-  }
-  return rms > Math.max(CONVO.minLevel, c.floor * 3);
+  if (!c) return;
+  const db = 20 * Math.log10(c.level / Math.max(c.floor, CONVO.minLevel / 2));
+  const want = Math.min(1, Math.max(0, (db - 4) / 22));
+  c.shown = want > c.shown ? want : c.shown * 0.85 + want * 0.15;
+  document.body.style.setProperty('--level', c.shown.toFixed(3));
 }
 
-async function convoStart({ quiet = false } = {}) {
-  if (convo) return;
-  if (!S?.status?.inChat) { if (!quiet) showToast(t('err.notConnected'), true); return; }
-  if (S.mutedBySchedule && !S.config.muted) {
-    if (!quiet) showToast(t('err.schedule'), true);
-    return;
-  }
-  let stream;
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
-  } catch {
-    convoPaused = 'error';
-    showToast(t('err.mic'), true);
-    render();
-    return;
-  }
-  if (convo) { stream.getTracks().forEach((t) => t.stop()); return; }
+// Micro solo para saber cuándo hablas (lo que se envía lo graba WhatsApp). Sin control
+// automático de ganancia: subiría el ruido al callarte y movería el volumen del micro de
+// Windows, que también usa WhatsApp. Se analiza solo la banda de la voz (zumbidos,
+// ventiladores, golpes en la mesa y siseos quedan fuera).
+async function openMic() {
+  const stream = await navigator.mediaDevices.getUserMedia({
+    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false, channelCount: 1 },
+  });
   const ctx = new AudioContext();
+  const src = ctx.createMediaStreamSource(stream);
+  const hp = ctx.createBiquadFilter();
+  hp.type = 'highpass';
+  hp.frequency.value = 120;
+  const lp = ctx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.value = 4000;
   const analyser = ctx.createAnalyser();
-  analyser.fftSize = 1024;
-  ctx.createMediaStreamSource(stream).connect(analyser);
-  ctx.resume().catch(() => {});
-  convo = {
-    phase: 'wait', spoke: false, voiceSince: 0, lastVoice: 0, recStart: 0,
-    lastActivity: Date.now(), playedAt: 0, fails: 0, busy: false, hold: false,
-    voicedMs: 0, lastTick: 0, awaiting: false, awaitSince: 0, awaitAfter: null,
-    stream, ctx, analyser, buf: new Float32Array(analyser.fftSize), floor: 0.01, level: 0,
-    timer: setInterval(convoTick, 60),
+  // Ventana al menos tan larga como el intervalo entre lecturas: no se pierde ni una sílaba
+  analyser.fftSize = 2 ** Math.ceil(Math.log2((ctx.sampleRate * CONVO.tickMs) / 1000));
+  src.connect(hp).connect(lp).connect(analyser);
+  await ctx.resume().catch(() => {});
+  return { stream, ctx, analyser, buf: new Float32Array(analyser.fftSize) };
+}
+
+function closeMic(m) {
+  if (!m) return;
+  try { m.stream.getTracks().forEach((t) => t.stop()); } catch { /* ya parado */ }
+  m.ctx.close().catch(() => {});
+}
+
+// ¿Hay voz ahora? Nivel (RMS) frente al ruido de fondo, que es el mínimo de los últimos
+// segundos: al hablar siempre hay huecos entre palabras, así que no sube mientras hablas;
+// si aparece un ruido constante (un ventilador), no cuenta (no varía) y pronto es el fondo.
+function convoHearing(c, dt) {
+  const m = c.mic;
+  m.analyser.getFloatTimeDomainData(m.buf);
+  let sum = 0;
+  let peak = 0;
+  for (let i = 0; i < m.buf.length; i++) {
+    const v = m.buf[i];
+    sum += v * v;
+    if (v > peak) peak = v; else if (-v > peak) peak = -v;
+  }
+  const rms = Math.sqrt(sum / m.buf.length);
+  c.level = rms;
+  c.zeroMs = peak === 0 ? c.zeroMs + dt : 0;
+  c.hist.push(rms);
+  if (c.hist.length > CONVO.floorMs / CONVO.tickMs) c.hist.shift();
+  c.floor = Math.min(...c.hist);
+  c.inVoice = rms > Math.max(CONVO.minLevel, c.floor * (c.inVoice ? CONVO.holdRatio : CONVO.onRatio));
+  c.recent.push(rms);
+  if (c.recent.length > CONVO.dynMs / CONVO.tickMs) c.recent.shift();
+  return c.inVoice && Math.max(...c.recent) >= Math.min(...c.recent) * CONVO.dynRatio;
+}
+
+async function convoStart() {
+  if (convo) return;
+  if (!S?.status?.inChat) { showToast(t('err.notConnected'), true); return; }
+  const c = convo = {
+    phase: 'starting', spoke: false, busy: true, mic: null, timer: null,
+    burstMs: 0, voicedMs: 0, lastVoice: 0, recStart: 0, lastTick: 0, zeroMs: 0,
+    hist: [], recent: [], floor: 0, level: 0, shown: 0, inVoice: false,
   };
-  convoPaused = null;
-  wokeByInstinct = false;
-  if (S.config.muted) instinct.setConfig({ muted: false }); // sin sonido no hay conversación
-  if (!quiet) showToast(t('toast.convoStart'));
+  textWaitEnd();
+  if (S.config.muted) instinct.setConfig({ muted: false }); // si le hablas, quieres oír su respuesta
+  render();
+  // El micro del panel y la grabación de WhatsApp se abren a la vez: se tarda la mitad.
+  // Lo que llegue mientras hablas espera en la cola y suena al terminar.
+  const micP = openMic().then((m) => {
+    if (convo !== c) return closeMic(m);
+    c.mic = m;
+    // Mientras WhatsApp arranca ya se va midiendo el ruido de fondo
+    c.timer = setInterval(convoTick, CONVO.tickMs);
+    m.stream.getAudioTracks()[0]?.addEventListener('ended', () => {
+      if (convo === c) convoEnd({ error: t('err.micLost') });
+    });
+    return true;
+  }, () => false);
+  const [micOk, r] = await Promise.all([micP, instinct.voice('start', { keepQueue: true })]);
+  if (convo !== c) return;
+  c.busy = false;
+  if (!micOk) return convoEnd({ error: t('err.mic') });
+  if (!r?.ok) return convoEnd({ error: r?.error || t('err.recordWa') });
+  c.phase = 'listening';
+  c.recStart = Date.now();
   render();
 }
 
-function convoStop({ reason, by = 'manual' } = {}) {
+// Cierra el micro. Si no se ha enviado, la grabación de WhatsApp se descarta.
+function convoEnd({ error, toast } = {}) {
   const c = convo;
   if (!c) return;
   convo = null;
-  convoPaused = by;
-  wokeByInstinct = false;
-  skipWake = by === 'manual' && convoPlaying();
   clearInterval(c.timer);
-  try { c.stream.getTracks().forEach((t) => t.stop()); } catch { /* ya parado */ }
-  c.ctx.close().catch(() => {});
-  // Lo que estabas diciendo se envía; una grabación vacía se descarta
-  if (c.phase === 'listening' || c.phase === 'starting') voice(c.spoke ? 'send' : 'cancel');
-  if (reason) showToast(reason);
+  closeMic(c.mic);
+  if (c.phase === 'listening' || c.phase === 'starting') voice('cancel');
+  if (error) showToast(error, true);
+  else if (toast) showToast(toast);
   render();
 }
 
 async function voice(action) {
   const r = await instinct.voice(action);
   if (!r?.ok && action !== 'cancel') showToast(r?.error || t('err.record'), true);
+  return r;
 }
 
-async function convoVoice(action) {
+// Envía lo que has dicho y cierra el micro; queda esperando su respuesta
+async function convoSend() {
   const c = convo;
-  if (!c || c.busy) return;
+  if (!c || c.busy || c.phase !== 'listening') return;
   c.busy = true;
-  c.phase = action === 'start' ? 'starting' : action === 'send' ? 'sending' : 'cancelling';
+  c.phase = 'sending';
   render();
-  const r = await instinct.voice(action, { keepQueue: true });
-  if (convo !== c) return; // se paró mientras tanto
-  c.busy = false;
-  const now = Date.now();
-  if (action === 'start') {
-    if (r?.ok) {
-      c.phase = 'listening';
-      c.spoke = false;
-      c.voicedMs = 0;
-      c.voiceSince = 0;
-      c.lastVoice = 0;
-      c.recStart = now;
-      c.fails = 0;
-    } else {
-      c.phase = 'wait';
-      c.playedAt = now + 2000; // reintento con calma
-      if (++c.fails >= 3) return convoStop({ by: 'error', reason: r?.error || t('err.recordWa') });
-    }
-  } else {
-    c.phase = 'wait';
-    c.playedAt = now; // respiro antes de la siguiente grabación
-    if (action === 'send' && r?.ok) { c.lastActivity = now; convoAwait(c); }
-  }
-  render();
+  const after = lastIncomingId();
+  const r = await instinct.voice('send', { keepQueue: true });
+  if (convo !== c) return;
+  c.phase = 'sent';
+  convoEnd(r?.ok ? {} : { error: r?.error || t('err.record') });
+  if (r?.ok) textWaitStart(after);
 }
 
 function lastIncomingId() {
@@ -555,86 +636,56 @@ function lastIncomingId() {
   return m ? m.id : null;
 }
 
-// Pasa el turno a Instinct: no se vuelve a grabar hasta que llegue un mensaje suyo nuevo
-function convoAwait(c) {
-  c.awaiting = true;
-  c.awaitSince = Date.now();
-  c.awaitAfter = lastIncomingId();
-}
-
 function convoTick() {
   const c = convo;
-  if (!c || !S) return;
-  const loud = convoHearing();
-  renderConvo();
-  if (c.busy) return;
+  if (!c || !S || !c.mic) return;
   const now = Date.now();
-  const { status } = S;
-  const playing = convoPlaying();
-  if (playing) c.lastActivity = now;
-  const dt = c.lastTick ? Math.min(200, now - c.lastTick) : 0;
+  const dt = c.lastTick ? Math.min(200, now - c.lastTick) : CONVO.tickMs;
   c.lastTick = now;
-
-  if (c.phase === 'listening') {
-    if (loud) {
-      c.voicedMs += dt;
-      if (!c.voiceSince) c.voiceSince = now;
-      if (now - c.voiceSince >= CONVO.minSpeechMs && !c.spoke) { c.spoke = true; render(); }
-      c.lastVoice = now;
-      if (c.spoke) c.lastActivity = now;
-    } else {
-      c.voiceSince = 0;
-    }
-    if (c.spoke && now - c.lastVoice >= CONVO.silenceMs) {
-      // Una tos, un golpe o un ruido corto no se envían: se descarta y se sigue escuchando
-      return convoVoice(c.voicedMs >= CONVO.minUtteranceMs ? 'send' : 'cancel');
-    }
-    if (!c.spoke && playing) return convoVoice('cancel'); // llega una respuesta: que suene
-    if (!c.spoke && now - c.recStart >= CONVO.maxQuietMs) return convoVoice('cancel');
-    if (!status.recording && now - c.recStart > 3000) { c.phase = 'wait'; render(); } // WhatsApp cortó la grabación
-    return;
+  const loud = convoHearing(c, dt);
+  renderConvo();
+  if (c.busy || c.phase !== 'listening') return;
+  if (loud) {
+    // Una racha de voz admite huecos cortos (entre sílabas, consonantes sordas)
+    if (now - c.lastVoice > CONVO.gapMs) c.burstMs = 0;
+    c.burstMs += dt;
+    c.voicedMs += dt;
+    c.lastVoice = now;
+    if (!c.spoke && c.burstMs >= CONVO.onsetMs) { c.spoke = true; render(); }
   }
-  // 'wait': volver a grabar en cuanto no suene nada
-  if (c.hold) return; // se está enviando un texto
-  if (playing) { c.playedAt = now; c.awaiting = false; return; } // Instinct está hablando: es su respuesta
-  // Por turnos: tras enviarle algo, el micro sigue cerrado hasta que Instinct conteste
-  if (c.awaiting) {
-    const secs = Math.floor((now - c.awaitSince) / 1000);
-    if (secs !== c.awaitShown) { c.awaitShown = secs; renderStage(); }
-    if (lastIncomingId() !== c.awaitAfter) {
-      c.awaiting = false;               // ha contestado: se deja un respiro para que empiece a sonar
-      c.playedAt = now + 800;
-      c.lastActivity = now;
-      render();
-    } else if (now - c.awaitSince > CONVO.replyTimeoutMs) {
-      c.awaiting = false;               // no contesta: el turno vuelve a ti
-      c.lastActivity = now;
-      showToast(t('toast.noReply'));
-      render();
-    }
-    return;
+  if (c.spoke && now - c.lastVoice >= CONVO.silenceMs) {
+    if (c.voicedMs >= CONVO.minUtteranceMs) return convoSend();
+    c.spoke = false; // una tos o un golpe: se sigue escuchando
+    c.voicedMs = 0;
+    render();
   }
-  if (status.recording) return;
-  if (now - c.lastActivity > CONVO.idleStopMs) return convoStop({ by: 'idle' });
-  if (now - c.playedAt < CONVO.restartDelayMs) return;
-  if (!status.inChat) return;
-  convoVoice('start');
+  if (!c.spoke && c.zeroMs >= CONVO.mutedMs) return convoEnd({ error: t('err.micMuted') });
+  if (!c.spoke && now - c.recStart >= CONVO.maxQuietMs && now - c.lastVoice >= CONVO.silenceMs) {
+    return convoEnd({ toast: t('toast.notHeard') });
+  }
+  if (!S.status.recording && now - c.recStart > 3000) return convoEnd({ error: t('err.recordWa') }); // WhatsApp cortó la grabación
 }
 
-// Manos libres: arranca sola al conectar, y tras descansar vuelve cuando Instinct habla
-// Sin clic: cuando Instinct termina de hablarte, el micro se abre para que le contestes.
-// Una conversación nueva que no sea respuesta a Instinct se empieza con el botón.
-function autoConvo() {
-  if (!wokeByInstinct) return;
-  if (convo || !S || !S.config.handsFree) { wokeByInstinct = false; return; }
-  if (setupStep() || !S.status.inChat) return;
-  if (S.config.muted || S.mutedBySchedule || convoPaused === 'error') { wokeByInstinct = false; return; }
-  wokeByInstinct = false;
-  convoStart({ quiet: true });
+// Pulsar «Enviar» mientras te escucha: se envía ya (si no se te ha oído nada, se descarta)
+function convoSendNow() {
+  const c = convo;
+  if (!c || c.busy) return;
+  if (c.voicedMs >= CONVO.onsetMs) convoSend();
+  else convoEnd({ toast: t('toast.notHeard') });
 }
 
+// Que Instinct se calle: se para lo que suena y lo que quedaba en cola (sigue en los subtítulos).
+// No abre el micro: para contestarle, pulsa «Hablar con Instinct».
+function interruptInstinct() {
+  instinct.clearQueue();
+  textWaitEnd();
+  render();
+}
+
+// El mismo botón (y Ctrl+Alt+V): interrumpir si habla, enviar si te escucha, hablar si no
 function toggleConvo() {
-  if (convo) convoStop({ by: 'manual', reason: t('toast.convoEnd') });
+  if (convo) convoSendNow();
+  else if (convoPlaying()) interruptInstinct();
   else convoStart();
 }
 
@@ -654,7 +705,7 @@ $('setupPhone').addEventListener('submit', (e) => {
     $('setupPhoneInput').reportValidity();
     return;
   }
-  instinct.setConfig({ phone, voiceReplies: $('setupVoice').checked });
+  instinct.setConfig({ phone });
 });
 $('setupPhoneInput').addEventListener('input', (e) => e.target.setCustomValidity(''));
 for (const id of ['btnShowWaLoading', 'btnShowWaQr', 'btnShowWaOpening']) {
@@ -677,8 +728,6 @@ function openSettings() {
   $('cfgLanguage').value = c.language || '';
   $('cfgPhone').value = c.phone || '';
   $('cfgChatName').value = c.chatName || '';
-  $('cfgHandsFree').checked = c.handsFree !== false;
-  $('cfgVoiceReplies').checked = c.voiceReplies !== false;
   selectSwatch(c.orbColor || '');
   $('cfgMuted').checked = Boolean(c.muted);
   $('cfgAutoAudio').checked = c.autoAudio;
@@ -721,15 +770,10 @@ $('settingsForm').addEventListener('submit', (e) => {
     bad.reportValidity();
     return;
   }
-  const handsFree = $('cfgHandsFree').checked;
-  if (handsFree && !S.config.handsFree) convoPaused = null;
-  if (!handsFree && convo) convoStop({ by: 'manual' });
   instinct.setConfig({
     language: $('cfgLanguage').value,
     phone,
     chatName: $('cfgChatName').value.trim(),
-    handsFree,
-    voiceReplies: $('cfgVoiceReplies').checked,
     orbColor: (S.config.orbColor = $('swatches').dataset.value || ''),
     muted: $('cfgMuted').checked,
     schedule,
@@ -787,17 +831,10 @@ speechSynthesis.addEventListener('voiceschanged', () => {
   if ($('settings').open) fillVoices($('cfgVoice').value);
 });
 
+// El micro solo se abre cuando pulsas el botón: ni al conectar ni cuando Instinct te habla
 function onState(s) {
   S = s;
-  const nowPlaying = convoPlaying();
-  if (wasPlaying && !nowPlaying) {
-    // Instinct acaba de hablar (y no queda nada en cola): te toca contestar
-    if (skipWake) skipWake = false;
-    else if (!convo) wokeByInstinct = true;
-  }
-  wasPlaying = nowPlaying;
   render();
-  autoConvo();
 }
 
 applyI18n();
@@ -805,4 +842,4 @@ instinct.onState(onState);
 instinct.getState().then(onState);
 
 // Los avisos de "se ha atascado" dependen del tiempo, no solo de los cambios de estado
-setInterval(() => { if (S) { renderSetup(); renderStatus(); renderStage(); autoConvo(); } }, 2000);
+setInterval(() => { if (S) { renderSetup(); renderStatus(); renderStage(); } }, 2000);

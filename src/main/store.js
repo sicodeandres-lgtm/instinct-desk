@@ -18,14 +18,12 @@ const DEFAULT_CONFIG = {
   autoAudio: true,    // reproducir notas de voz al llegar
   autoText: true,     // leer en voz alta los textos al llegar
   muted: false,       // silencio manual (botón / Ctrl+Alt+M / check en Ajustes)
-  voiceReplies: true, // pedir a Instinct que conteste siempre por nota de voz (salvo mensajes con URLs)
-  handsFree: true,    // empezar a escuchar al usuario en cuanto se conecta (conversación por voz)
   orbColor: '',       // color del orbe elegido por el usuario ('' = el morado por defecto)
-  schedule: { ...DEFAULT_SCHEDULE }, // horario en el que sí suena; fuera de él, silencio
+  schedule: { ...DEFAULT_SCHEDULE }, // horario en el que Instinct te habla por su cuenta; fuera de él, solo si le preguntas
   panelWidth: 420,
   closeToTray: true,
   notify: true,           // aviso de Windows si la ventana no está a la vista
-  startWithWindows: true, // arrancar con Windows, minimizada en la barra de tareas (no escucha hasta que Instinct hable)
+  startWithWindows: true, // arrancar con Windows, minimizada en la barra de tareas (no escucha hasta que pulses «Hablar»)
   startupDefaulted: false, // la 1.2.1 activó el arranque con Windows en configuraciones anteriores
   trayHintShown: false,
   instructionsSent: { phone: '', version: 0, lang: '', voice: false, at: '' }, // lo último enviado a Instinct: número, versión, idioma y si se le pidió voz

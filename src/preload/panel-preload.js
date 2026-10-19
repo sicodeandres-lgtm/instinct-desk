@@ -29,11 +29,13 @@ contextBridge.exposeInMainWorld('instinct', {
   sendText: inv('wa:send-text'),
   // 'start' | 'send' | 'cancel'. opts.keepQueue: no vaciar la cola de reproducción al empezar
   voice: (action, opts) => ipcRenderer.invoke('wa:voice', opts ? { action, ...opts } : action),
-  // Ctrl+Alt+V o la bandeja: activar/pausar la conversación manos libres
+  // Ctrl+Alt+V o la bandeja: hablar, enviar o interrumpir (lo mismo que el botón)
   onConvoToggle: (cb) => ipcRenderer.on('panel:convo-toggle', () => cb()),
 
   // Reproducción en el panel (TTS y audios guardados)
   onPlay: (cb) => ipcRenderer.on('panel:play', (_e, p) => cb(p)),
   onStop: (cb) => ipcRenderer.on('panel:stop', () => cb()),
   playDone: (token) => ipcRenderer.send('panel:play-done', { token }),
+  // Ventana oculta o minimizada: el orbe deja de dibujarse
+  onWindow: (cb) => ipcRenderer.on('panel:window', (_e, w) => cb(w)),
 });

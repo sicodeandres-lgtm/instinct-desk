@@ -313,7 +313,7 @@ function parseRow(row) {
   // Un texto de verdad siempre trae data-pre-plain-text.
   if (!hasAudio && !prePlain && /^\d{1,2}:\d{2}$/.test(text)) {
     const [m, sec] = text.split(':').map(Number);
-    return { id, kind: 'audio', text: '', time, duration: m * 60 + sec };
+    return { id, kind: 'audio', text: '', time, duration: m * 60 + sec, reactions: '' };
   }
   let duration = 0;
   if (hasAudio) {
@@ -324,7 +324,9 @@ function parseRow(row) {
     }
   }
   if (!hasAudio && !text) return null; // imágenes sin pie, stickers, etc.
-  return { id, kind: hasAudio ? 'audio' : 'text', text, time, duration };
+  // Reacciones que Instinct (o tú) pone a la burbuja; suelen llegar después del mensaje
+  const reactions = [...new Set(qa(S.reaction, row).map((i) => i.alt).filter(Boolean))].join('');
+  return { id, kind: hasAudio ? 'audio' : 'text', text, time, duration, reactions };
 }
 
 // ───────────── escaneo del chat ─────────────
@@ -563,7 +565,7 @@ const asks = {
       const mic = mics[mics.length - 1];
       if (!mic) return { ok: false, code: 'noMic', error: 'No encuentro el botón de nota de voz de WhatsApp' };
       pressEl(mic);
-      for (let i = 0; i < 12 && !isRecording(); i++) await sleep(250);
+      for (let i = 0; i < 30 && !isRecording(); i++) await sleep(100); // cuanto antes se sepa, antes puedes hablar
       return isRecording() ? { ok: true } : { ok: false, code: 'notRecording', error: 'WhatsApp no ha empezado a grabar (¿permiso de micrófono?)' };
     }
     const sel = action === 'send' ? S.sendButton : S.recordCancel;

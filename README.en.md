@@ -4,14 +4,14 @@
 
 *by Sico de Andrés* · [Affinity PRo](https://affinitypro.io) · [☕ Buy me a coffee](https://www.paypal.com/donate/?hosted_button_id=7S9XC9RWS7X56)
 
-**Instinct Desk is a free, open-source Windows app for talking hands-free, by voice, with Instinct, your personal agent on WhatsApp.** It listens to you, sends what you say as a voice note and reads Instinct's replies out loud, with subtitles. No phone in your hand, no clicks.
+**Instinct Desk is a free, open-source Windows app for talking by voice with Instinct, your personal agent on WhatsApp.** You press a button, speak, and the app sends what you say as a voice note and reads Instinct's replies out loud, with subtitles. No phone in your hand.
 
 **[⬇ Download for Windows](https://github.com/sicodeandres-lgtm/instinct-desk/releases/latest)**: portable or installer.
 
 It's Instinct's desktop face. It isn't a panel full of buttons: it's a presence you talk to.
 
-- A single screen: **Instinct's orb** in the middle. It breathes while it's waiting, gets a green ring when it's listening to you, follows your voice while you speak and ripples when it answers. Below it, one single button, **Talk to Instinct / End conversation**, and what you say to each other shown as **subtitles**.
-- **Turn-based conversation, no clicks.** It starts in one of two ways: by pressing **Talk to Instinct**, or simply when Instinct speaks to you (when it finishes, the mic opens by itself so you can reply). From then on: you speak, you stop, it gets sent, Instinct replies, and it listens to you again. The only clicks are starting a new conversation and ending it.
+- A single screen: **Instinct's orb** in the middle, a glowing plasma sphere that never stands still. It breathes while it's waiting, looks at you when you move the mouse, gets a green ring when it's listening to you, grows with your voice while you speak and pulses with Instinct's voice when it answers. Below it, one single button, **Talk to Instinct**, and what you say to each other shown as **subtitles**.
+- **One click, one turn.** When you want to tell it something, press **Talk to Instinct**, speak, and when you stop it gets sent. The mic closes right away: **it never keeps listening**. If Instinct is talking and you want it to stop, press **✋ Interrupt**. There are no conversations to start or end.
 - WhatsApp runs **hidden in the background**, only as the connection, and **only the Instinct chat is listened to**.
 - **Tasks and reminders are handled by Instinct**, not by this app. If you want it to note something down, just say so: "save this as a task and remind me tomorrow". Ctrl+Alt+T asks it for you.
 - It works even when the window is **minimized, covered or closed to the tray**.
@@ -23,42 +23,41 @@ It's Instinct's desktop face. It isn't a panel full of buttons: it's a presence 
 1. Open `Instinct Desk <version> portable.exe`, or install it with the `setup.exe`.
 2. The app shows a **QR code**. Scan it with your phone in *WhatsApp › Linked devices › Link a device*. The session is saved, so you only do this once.
 3. Type **Instinct's number** with its prefix, for example `+34600111222`, and press **Start**. The app opens that chat in the background and learns its name by itself.
-4. Press **Talk to Instinct**. The first time, Windows will ask for permission to use the **microphone**. A green ring appears on the orb: it's listening.
+4. Press **Talk to Instinct**. The first time, Windows will ask for permission to use the **microphone**. A green ring appears on the orb: it's listening. Say something and stop: it gets sent and the mic closes.
 5. In Settings (⚙), press **Test voice** and choose the Windows voice and the speed.
 
 ## Talking to Instinct
 
 | The orb… | Means |
 |---|---|
-| With a green ring and halo that breathe | **I'm listening.** Speak whenever you like. |
-| With the green ring pulsing with your voice | It's hearing you. When you stop for a second and a half, it sends it. |
-| Spinning | Sending your note. |
-| Spinning, with a clock inside | Waiting for Instinct's reply (mic closed: it's Instinct's turn). Below, you can see how long it's been. |
-| In your color, with waves and bars | **Instinct is speaking.** You can skip it with Ctrl+Alt+N. |
-| In your color, floating, with a pulsing halo and a soft wave every few seconds | **Waiting for Instinct.** No conversation is open. Press the button, or wait for Instinct to speak to you. |
-| Grey | Muted (🔇 or outside the sound schedule). |
+| With a green ring and halo that breathe | **I'm listening** (only after you press the button). Speak. |
+| With the green ring pulsing with your voice | It's hearing you. When you stop for a second and a half, it sends it (or press **✓ Send**). |
+| Swirling, with sparks | Sending your note. |
+| Swirling, with a clock inside, orbiting sparks, incoming rings and a heartbeat | Waiting for Instinct's reply (mic closed). Below, you can see how long it's been. |
+| In your color, pulsing and rippling with its voice, with a wave when it starts | **Instinct is speaking.** Press **✋ Interrupt** to make it stop. |
+| In your color, its surface drifting slowly, with a halo and a soft wave every few seconds | **Waiting for Instinct.** The mic is closed. Press **Talk to Instinct** whenever you want to tell it something. |
+| Grey | Muted (🔇). |
 
-- The **Talk to Instinct** button starts the conversation and turns into **End conversation** while it lasts. Ctrl+Alt+V from any app, or the tray option, does the same.
-- It ends when you press **End conversation**, or by itself after two minutes with nobody saying anything. **It reopens as soon as Instinct speaks to you.** Whatever was playing when you ended it doesn't reopen it.
-- **Turn by turn.** When it sends what you said, the mic closes ("One moment…") until Instinct replies and finishes speaking. Then it listens to you again. If there's no reply within a minute and a half, it's your turn again.
-- **Short noises aren't sent.** A cough, a bump or moving something around are discarded: it only sends once you've spoken for at least a second.
-- If a reply arrives while it's listening and you haven't said anything yet, it stops recording so the reply can play. If you were speaking, it waits until you're done.
+- **One button that changes with the moment:** **Talk to Instinct** opens the mic for one voice note; while it's listening it becomes **✓ Send** (if you don't want to wait for the silence); while Instinct is speaking it becomes **✋ Interrupt**. Ctrl+Alt+V from any app does the same.
+- **The mic only opens when you press.** Not when it connects, not when Instinct finishes speaking, not while it speaks. Once your note is sent, it closes and the orb waits for the reply ("One moment…"). To answer, press **Talk to Instinct** again.
+- **Interrupt** stops it and drops whatever was left to play (it stays in the subtitles). It doesn't open the mic: to answer, press **Talk to Instinct**.
+- **Short noises aren't sent.** A cough or a bump doesn't count: it keeps listening until you speak. If you press the button and say nothing for 20 seconds, it's discarded without sending.
+- If a reply arrives while it's listening, it waits until you're done and plays afterwards.
 - You can also **type** in the line at the bottom (Enter sends, Shift+Enter adds a new line). You can keep talking to Instinct from your phone too: whatever you write there shows up in the conversation.
 - Ctrl+Alt+R **repeats** Instinct's last reply.
-- **Quiet hours** (Settings › *Sound schedule*): when they start, the app asks Instinct to reply **in text**, so you can read everything in the subtitles. When they end, it asks Instinct to talk to you again. The messages go to the chat by themselves; you don't have to do anything.
+- **Quiet hours** (Settings): they don't switch the app off. During that time Instinct **doesn't talk to you on its own**, but if you ask it something (out loud or in writing), it answers by voice as usual. When they start and end, the app tells Instinct by itself and asks it not to reply to that notice; you don't have to do anything.
 - Voice notes play through the **laptop speakers** even if a monitor or TV is connected over HDMI. You can pick another device in Settings › *Audio output*.
 - Whatever the app reads to you is **marked as read** in WhatsApp (blue double tick), just as if you had opened the chat yourself. Since the interface covers WhatsApp and the window is usually minimized, the app makes it believe it's in view and focused.
 - If the window isn't in view, each message from Instinct also shows a Windows notification and flashes the taskbar. You can turn this off in Settings.
-- **Starts with Windows** (on by default; turn it off in Settings): when you sign in, the app opens in the background, minimized to the taskbar. It doesn't listen until Instinct speaks to you or you press the button. This only works with the executable, not with `npm start`.
-- If you'd rather it didn't listen even when Instinct speaks to you, turn off **Reply to Instinct without clicking** in Settings. The button and Ctrl+Alt+V still work.
+- **Starts with Windows** (on by default; turn it off in Settings): when you sign in, the app opens in the background, minimized to the taskbar. It doesn't listen until you press the button. This only works with the executable, not with `npm start`.
 - The orb keeps moving even if Windows *Animation effects* are turned off: it's the sign that Instinct is there. With that setting it just moves more slowly.
 - In Settings › **Orb color** you choose the orb's color (eight shades or a custom one). It keeps it in every state; the buttons don't change. When it's listening to you, a green ring appears: that's the sign the microphone is open.
 
 ## What to say after each message
 
-Zero clicks: when Instinct reads you something, you answer out loud and it notes it down or schedules it. There are no buttons for this; just say it. The app sends these instructions to Instinct by itself the first time the chat is ready (and again if you change the number or the language, or the text is updated), always in the app's language; you'll see the message in the conversation.
+When Instinct reads you something, press **Talk to Instinct**, answer, and it notes it down or schedules it. There are no buttons for this; just say it. The app sends these instructions to Instinct by itself the first time the chat is ready (and again if you change the number or the language, or the text is updated), always in the app's language; you'll see the message in the conversation.
 
-It leads with the most important request: **"Always reply to me with audio messages, not text, except for messages that contain URLs"** (in Spanish if the app is in Spanish). Without it Instinct would reply in text and the voice conversation doesn't work. You accept it with a checkbox when you enter the number, ticked by default. You can turn it off or back on in Settings › *Conversation*, and the app lets Instinct know about the change.
+It leads with the most important request: **"Always reply to me with audio messages, not text, except for messages that contain URLs"** (in Spanish if the app is in Spanish). Without it Instinct would reply in text and the voice conversation doesn't work, so it's always on: the app is for talking to Instinct.
 
 | You say… | Instinct… |
 |---|---|
@@ -76,7 +75,7 @@ It leads with the most important request: **"Always reply to me with audio messa
 
 | Shortcut | Action |
 |---|---|
-| `Ctrl+Alt+V` | Start or end the conversation |
+| `Ctrl+Alt+V` | Talk to Instinct; while it's listening, send; while it's speaking, interrupt it |
 | `Ctrl+Alt+I` | Show the window |
 | `Ctrl+Alt+R` | Repeat Instinct's last reply |
 | `Ctrl+Alt+N` | Skip what's playing |
@@ -95,7 +94,7 @@ In Settings, the **Data folder** button opens that folder.
 
 ## Troubleshooting
 
-- **It doesn't hear you:** check that Windows lets the app use the microphone (*Settings › Privacy & security › Microphone*). If the orb is dim, press **Talk to Instinct**.
+- **It doesn't hear you:** check that Windows lets the app use the microphone (*Settings › Privacy & security › Microphone*). Remember it only listens after you press **Talk to Instinct**.
 - **Messages don't appear or don't play:** in Settings, check Instinct's number and press **Load chat messages**. If it still doesn't work, press **Reconnect**.
 - **To see what's going on:** Settings › **Show WhatsApp** shows WhatsApp Web alongside. Press it again to hide it.
 - **WhatsApp Web has changed its page:** the *"No messages detected"* warning means the selectors need updating. They're all in a single file: [src/shared/wa-selectors.js](src/shared/wa-selectors.js). To find the new ones, press **Show WhatsApp**, click inside the WhatsApp side, press `F12` (or `Ctrl+Shift+I`) and inspect a message in the chat. `diagnostico.json` tells you which selectors are failing.
@@ -151,10 +150,10 @@ Structure:
 src/main/       main process: window, playback queue, storage
 src/preload/    bridge to the hidden WhatsApp Web (QR, message detection, sending text and voice notes) and to the interface
 src/renderer/   the interface: orb, conversation button, subtitles and settings (HTML/CSS/JS)
-src/shared/     WhatsApp Web selectors, sound schedule and English/Spanish strings (i18n.js)
+src/shared/     WhatsApp Web selectors, quiet hours and English/Spanish strings (i18n.js)
 ```
 
-The visual state lives in `<body data-state="…">` (`offline`, `connecting`, `idle`, `rest`, `listening`, `hearing`, `sending`, `thinking`, `speaking`, `muted`); the CSS draws the orb from that attribute and the JS only changes it. The chosen color is applied as `--orb` on `:root` (buttons use `--accent`, which doesn't change); the other shades are derived with `color-mix()`.
+The visual state lives in `<body data-state="…">` (`offline`, `connecting`, `idle`, `rest`, `listening`, `hearing`, `sending`, `thinking`, `speaking`, `muted`); `orb.js` draws the orb with WebGL from that attribute (without WebGL, the CSS draws it) and the rest of the JS only changes it. The orb stops drawing while the window is hidden or minimized. The chosen color is applied as `--orb` on `:root` (buttons use `--accent`, which doesn't change); the other shades are derived with `color-mix()`.
 
 The strings for the interface, the tray, the notifications and what gets written to Instinct are in [src/shared/i18n.js](src/shared/i18n.js), with the same keys under `es` and `en`. In the HTML they're marked with `data-i18n` (text), `data-i18n-html`, `data-i18n-title`, `data-i18n-placeholder` and `data-i18n-alt`.
 
